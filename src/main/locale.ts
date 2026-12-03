@@ -1,3 +1,4 @@
+import { app } from "electron";
 import {
   APP_LOCALES,
   DEFAULT_ACTIVE_LOCALE,
@@ -30,7 +31,12 @@ if (savedLocale) {
 }
 
 export function getAppLocale(): AppLocale {
-  return readSavedLocale() || getSharedLocale() || DEFAULT_ACTIVE_LOCALE;
+  return (
+    readSavedLocale() ||
+    (app?.getLocale?.().toLowerCase().startsWith("zh")
+      ? "zh-CN"
+      : getSharedLocale() || DEFAULT_ACTIVE_LOCALE)
+  );
 }
 
 export function setAppLocale(

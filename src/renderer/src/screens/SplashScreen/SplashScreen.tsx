@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import startVid from "../../assets/startvid.mp4";
-import splashLogo from "../../assets/hermes-one.svg";
+import { useEffect, useState } from "react";
+import splashLogo from "../../../../../boxu/assets/mark.svg";
+import { brand } from "../../../../../boxu/brand";
 
 interface SplashScreenProps {
   onFinished: () => void;
@@ -21,7 +21,6 @@ function SplashScreen({
   status,
   onSwitchToLocal,
 }: SplashScreenProps): React.JSX.Element {
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [showEscape, setShowEscape] = useState(false);
   // Stable boolean so the timer below isn't reset every time the parent
   // re-renders and passes a fresh onSwitchToLocal function identity.
@@ -32,15 +31,6 @@ function SplashScreen({
   }, [onFinished]);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.playbackRate = 1;
-    video.play().catch(() => {
-      // autoplay blocked or video error — silently fall back to black bg
-    });
-  }, []);
-
-  useEffect(() => {
     if (!canSwitch) return;
     const timer = setTimeout(() => setShowEscape(true), ESCAPE_HATCH_DELAY_MS);
     return () => clearTimeout(timer);
@@ -48,18 +38,7 @@ function SplashScreen({
 
   return (
     <div className="splash-screen">
-      <video
-        ref={videoRef}
-        className="splash-bg"
-        src={startVid}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        style={{ display: "block", objectFit: "cover" }}
-      />
-      <img className="splash-logo" src={splashLogo} alt="Hermes One" />
+      <img className="splash-logo" src={splashLogo} alt={brand.productName} />
       {onSwitchToLocal && showEscape && (
         <div className="splash-escape">
           <span className="splash-escape-hint">Taking longer than usual?</span>

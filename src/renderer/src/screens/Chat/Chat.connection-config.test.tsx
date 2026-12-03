@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 type PublicConnectionConfig = Awaited<
@@ -1261,4 +1262,57 @@ it("actual Chat observes its transcript and exposes Jump to latest only while re
   view.unmount();
   expect(observer.disconnected).toBe(true);
   vi.unstubAllGlobals();
+});
+
+// @lat: [[boxu#Tests#Cockpit approvals retain the conversation owner]]
+it("portals pending approvals to the cockpit and resolves them through the same session", async () => {
+  await fixture();
+  const view = renderChat();
+  await send();
+  const originalRequest = gateway.request.getMockImplementation()!;
+  gateway.request.mockImplementation(
+    async (method: string, params?: Record<string, unknown>) =>
+      method === "approval.respond"
+        ? { resolved: 1 }
+        : originalRequest(method, params),
+  );
+  await act(async () =>
+    gateway.clients.at(-1)?.onEvent?.({
+      type: "approval.request",
+      session_id: "runtime-saved",
+      payload: {
+        request_id: "cockpit-approval",
+        command: "echo local fixture",
+        description: "Local fixture action",
+        choices: ["once", "deny"],
+      },
+    }),
+  );
+  await screen.findByText("Local fixture action");
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  view.rerender(
+    <Chat
+      runId="run"
+      connectionId="a"
+      profile="work"
+      active={false}
+      deckApprovalHost={host}
+    />,
+  );
+  await within(host).findByText("Local fixture action");
+  fireEvent.click(
+    within(host).getByRole("button", { name: "chat.approval.deny" }),
+  );
+  await waitFor(() =>
+    expect(gateway.request).toHaveBeenCalledWith("approval.respond", {
+      session_id: "runtime-saved",
+      request_id: "cockpit-approval",
+      choice: "deny",
+      all: false,
+    }),
+  );
+  await waitFor(() => expect(host.childElementCount).toBe(0));
+  view.unmount();
+  host.remove();
 });

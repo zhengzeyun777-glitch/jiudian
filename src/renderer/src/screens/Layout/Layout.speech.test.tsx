@@ -114,6 +114,13 @@ vi.mock("../Providers/RemoteProviders", () => ({ default: () => null }));
 vi.mock("../Schedules/Schedules", () => ({ default: () => null }));
 vi.mock("../Kanban/Kanban", () => ({ default: () => null }));
 import Layout from "./Layout";
+// These regressions exercise conversations; the product now starts in Cockpit.
+function renderChat(ui: React.ReactElement): ReturnType<typeof render> {
+  const result = render(ui);
+  fireEvent.click(screen.getByRole("button", { name: "navigation.chat" }));
+  return result;
+}
+
 import { stopSpeechPlayback } from "../Chat/speech-playback";
 const clips: FakeAudio[] = [];
 class FakeAudio {
@@ -208,7 +215,7 @@ async function listen(): Promise<void> {
 it.each(["profile", "screen"])(
   "the actual Layout→Chat %s transition pauses speech in the retained hidden chat",
   async (transition) => {
-    render(<Layout connectionId="local" />);
+    renderChat(<Layout connectionId="local" />);
     await listen();
     await waitFor(() => expect(clips).toHaveLength(1));
     const request = vi.mocked(window.hermesAPI.synthesizeSpeech).mock
@@ -219,9 +226,7 @@ it.each(["profile", "screen"])(
     if (transition === "profile")
       fireEvent.click(screen.getByText("Select work profile"));
     else
-      fireEvent.click(
-        screen.getByRole("button", { name: "navigation.providers" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "boxu.connections" }));
     await waitFor(() =>
       expect(clips[0].pause).toHaveBeenCalledExactlyOnceWith(),
     );
@@ -242,16 +247,14 @@ it.each(["profile", "screen"])(
     vi.mocked(window.hermesAPI.synthesizeSpeech).mockReturnValue(
       pending.promise,
     );
-    render(<Layout connectionId="local" />);
+    renderChat(<Layout connectionId="local" />);
     await listen();
     const request = vi.mocked(window.hermesAPI.synthesizeSpeech).mock
       .calls[0][0];
     if (transition === "profile")
       fireEvent.click(screen.getByText("Select work profile"));
     else
-      fireEvent.click(
-        screen.getByRole("button", { name: "navigation.providers" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "boxu.connections" }));
     expect(window.hermesAPI.cancelSpeech).toHaveBeenCalledWith(
       request.requestId,
     );

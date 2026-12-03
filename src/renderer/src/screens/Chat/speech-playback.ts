@@ -11,6 +11,8 @@ interface Playback {
   requestId: string;
   dispatched: boolean;
   audio?: HTMLAudioElement;
+  context?: AudioContext;
+  analyser?: AnalyserNode;
   url?: string;
 }
 let current: Playback | null = null;
@@ -22,6 +24,7 @@ function publish(next: Snapshot): void {
   for (const listener of listeners) listener();
 }
 function dispose(playback: Playback): void {
+  if (playback.context) void playback.context.close();
   if (playback.audio) {
     playback.audio.onended = null;
     playback.audio.onerror = null;
@@ -120,6 +123,17 @@ export async function startSpeechPlayback(
     if (current !== playback) return;
     Object.assign(playback, createAudio(result));
     const audio = playback.audio!;
+    if (typeof AudioContext !== "undefined") {
+      const context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      context.createMediaElementSource(audio).connect(analyser);
+      analyser.connect(context.destination);
+      playback.context = context;
+      playback.analyser = analyser;
+      await context.resume();
+    }
+    if (current !== playback) return;
     audio.onended = () => {
       if (current === playback) stopSpeechPlayback(owner);
     };
@@ -139,4 +153,18 @@ export async function startSpeechPlayback(
   } catch (error) {
     fail(playback, error);
   }
+}
+
+export function speechOutputLevel(): number {
+  const analyser = current?.analyser;
+  if (!analyser || document.hidden) return 0;
+  const samples = new Uint8Array(analyser.fftSize);
+  analyser.getByteTimeDomainData(samples);
+  return Math.min(
+    1,
+    Math.sqrt(
+      samples.reduce((sum, n) => sum + ((n - 128) / 128) ** 2, 0) /
+        samples.length,
+    ) * 5,
+  );
 }

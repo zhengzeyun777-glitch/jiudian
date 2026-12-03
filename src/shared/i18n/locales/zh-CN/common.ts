@@ -1,5 +1,6 @@
+import { brand } from "../../../../../boxu/brand";
 export default {
-  appName: "Hermes One",
+  appName: brand.displayName["zh-CN"],
   continue: "继续",
   cancel: "取消",
   retry: "重试",
@@ -48,4 +49,7 @@ export default {
   errorMessage: "发生了意外错误。",
   tryAgain: "重试",
   copied: "已复制！",
+  addKey: "添加密钥",
+  activeModel: "当前模型",
+  change: "更换",
 } as const;

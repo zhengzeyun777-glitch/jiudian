@@ -1629,10 +1629,19 @@ export function setModelConfig(
   }
   content = lines.join("\n");
 
-  // Enable streaming
-  const streamingRegex = /^(\s*streaming:\s*)(\S+)/m;
-  if (streamingRegex.test(content)) {
-    content = content.replace(streamingRegex, "$1true");
+  // Preserve legacy scalars and mapping comments; horizontal whitespace cannot cross a line.
+  if (/^streaming:[ \t]*(?:true|false)\b/m.test(content)) {
+    content = content.replace(/^(streaming:[ \t]*)(?:true|false)\b/m, "$1true");
+  } else if (/^streaming:[ \t]*(?:#[^\r\n]*)?\r?$/m.test(content)) {
+    const block = content.match(
+      /^streaming:[^\r\n]*\r?\n(?:(?:[ \t]+[^\r\n]*|[ \t]*|#[^\r\n]*)\r?\n)*/m,
+    );
+    if (block) {
+      const updated = /^[ \t]+enabled:[ \t]*(?:true|false)\b/m.test(block[0])
+        ? block[0].replace(/^([ \t]+enabled:[ \t]*)(?:true|false)\b/m, "$1true")
+        : block[0] + "  enabled: true\n";
+      content = content.replace(block[0], updated);
+    }
   }
 
   // Mirror the per-model context-window override into `model.context_length`,

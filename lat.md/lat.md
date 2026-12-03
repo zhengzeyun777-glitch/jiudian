@@ -19,7 +19,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[localization]] — shared translation resources and Korean locale registration.
 - [[loading-indicators]] — the thinking-orbs dotted-orb loaders behind every loading state, and the OrbLoader wrapper that pins dark/light from the Hermes theme registry instead of the library's auto-detection.
 - [[window-chrome]] — the browser-style title bar where open-conversation tabs sit on top of the window drag region, clickable while empty space still drags.
-- [[desktop-updates]] — GitHub release checks, startup upgrade button behavior, and the Settings auto-upgrade preference.
+- [[desktop-updates]] — optional Boxu HTTPS update feed, disabled checks by default, and the retained update lifecycle.
 - [[installer-runtime]] — installation-bound managed Python discovery, upstream bootstrap delegation, legacy fallback and the reviewed installer baseline.
 - [[desktop-security]] — verified Unix bootstrap execution and safe rendering of runtime provider names.
 - [[agent-capabilities]] — capability-based compatibility between the independent desktop and system-installed Hermes Agent, including bounded runtime evidence and update gating.
@@ -35,7 +35,7 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[hermes-account-login]] — desktop sign-in to a Hermes account via the RFC 8628 device grant; secure token storage, IPC, and the Providers-screen entry point.
 - [[agent-sync]] — bidirectional sync of desktop profiles with the signed-in account's cloud agents (persona, memory, color, model/provider) via the backend's `/api/agents`; hash-based per-part conflict handling, no deletion propagation.
 - [[kanban]] — the JIRA-style multi-agent board tab; a thin client over the `hermes kanban` CLI with canonical status columns, an archived toggle, and focus/poll refresh.
-- [[analytics]] — privacy-first, opt-out usage analytics that POST anonymous events to the in-house Hermes analytics service, keyed by a per-install localStorage UUID; replaces the former PostHog integration.
+- [[analytics]] — dormant upstream event plumbing behind the disabled Boxu brand gate.
 - [[speech-playback]] — selected Local speech authority, bounded MiniMax synthesis and shared playback lifecycle.
 - [[speech-playback-tests]] — actual speech IPC and message lifecycle regressions.
 - [[wallet-token-balances]] — profile-scoped Base mainnet wallets with encrypted recovery phrases, and on-chain ERC-20 token balance reads via ethers v6.
@@ -71,3 +71,5 @@ This directory defines the high-level concepts, business logic, and architecture
 - [[main-server-requests]] — Main-process request correlation, native secret collection, cancellation and safe replay restoration.
 - [[compatibility-validation]] — Current and legacy Agent evidence with Local, SSH and Remote validation boundaries.
 - [[native-release-acceptance]] — Disposable native installer, launch, SQLite and actual updater acceptance across shipping platforms.
+
+- [[boxu]] — Boxu brand, hotel data contract, isolated demo, cockpit and speech.

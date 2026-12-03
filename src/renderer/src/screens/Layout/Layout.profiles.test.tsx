@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { profileEditorFixture } from "../../test/profileEditorFixture";
@@ -102,6 +103,13 @@ vi.mock("../Schedules/Schedules", () => ({
 }));
 vi.mock("../Kanban/Kanban", () => ({ default: () => null }));
 import Layout from "./Layout";
+// These regressions exercise conversations; the product now starts in Cockpit.
+function renderChat(ui: React.ReactElement): ReturnType<typeof render> {
+  const result = render(ui);
+  fireEvent.click(screen.getByRole("button", { name: "navigation.chat" }));
+  return result;
+}
+
 function row(
   id: string,
   active = false,
@@ -195,7 +203,7 @@ async function showSelectedChat(): Promise<void> {
 // @lat: [[remote-profiles#Tests#Real Layout selection and chat acceptance]]
 it("routes Remote selection and Chat through the actual Layout parent with captured authority", async () => {
   const { api } = fixture();
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   await openAgents();
   fireEvent.click(document.querySelectorAll(".agents-row")[1]);
   await waitFor(() =>
@@ -218,7 +226,7 @@ it("an old Agents selection cannot retarget the real parent after switching conn
   const { scope, api } = fixture();
   const pending = deferred<boolean>();
   api.setActiveProfile.mockReturnValue(pending.promise);
-  const view = render(<Layout connectionId="a" />);
+  const view = renderChat(<Layout connectionId="a" />);
   await openAgents();
   fireEvent.click(document.querySelectorAll(".agents-row")[1]);
   api.listProfiles.mockResolvedValue([row("server-b", true)]);
@@ -244,7 +252,7 @@ it("a delayed initial restore cannot undo the user's newly selected profile", as
     .mockResolvedValueOnce([row("default", true), row("work")])
     .mockResolvedValueOnce([row("default", true), row("work")])
     .mockReturnValueOnce(restore.promise);
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   await openAgents();
   fireEvent.click(document.querySelectorAll(".agents-row")[1]);
   await waitFor(() =>
@@ -258,7 +266,7 @@ it("a delayed initial restore cannot undo the user's newly selected profile", as
 // @lat: [[remote-profiles#Tests#Failed reload keeps the shell target aligned]]
 it("aligns the visible chat with the default fallback when a same-ID reload cannot restore profiles", async () => {
   const { scope, api } = fixture();
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   await openAgents();
   fireEvent.click(document.querySelectorAll(".agents-row")[1]);
   await waitFor(() =>
@@ -281,7 +289,7 @@ it.each(["selected label", "unrelated connection"] as const)(
   "preserves a named existing conversation and its draft after renaming the %s",
   async (renamed) => {
     const { scope, api } = fixture();
-    render(<Layout connectionId="a" />);
+    renderChat(<Layout connectionId="a" />);
     await openAgents();
     fireEvent.click(document.querySelectorAll(".agents-row")[1]);
     await waitFor(() =>
@@ -342,7 +350,7 @@ it.each(["endpoint", "authentication"] as const)(
   "invalidates the named conversation after selected %s settings change",
   async () => {
     const { scope, api } = fixture();
-    render(<Layout connectionId="a" />);
+    renderChat(<Layout connectionId="a" />);
     await openAgents();
     fireEvent.click(document.querySelectorAll(".agents-row")[1]);
     await waitFor(() =>
@@ -394,7 +402,7 @@ it.each([
       .mockResolvedValueOnce([row("default", true), row("work")])
       .mockResolvedValueOnce([row("default", true), row("work")])
       .mockReturnValueOnce(restore.promise);
-    render(<Layout connectionId="a" />);
+    renderChat(<Layout connectionId="a" />);
     await waitFor(() =>
       expect(api.listProfiles.mock.calls.length).toBeGreaterThanOrEqual(3),
     );
@@ -472,12 +480,18 @@ it("discards embedded Skills state after editing the same Remote connection", as
     ]);
   api.getSkillContent = vi.fn().mockReturnValue(previousContent.promise);
 
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   fireEvent.click(
     await screen.findByRole("button", { name: "navigation.tools" }),
   );
+  await waitFor(() =>
+    expect(document.querySelector(".tools-tabs")).not.toBeNull(),
+  );
   fireEvent.click(
-    await screen.findByRole("button", { name: "navigation.skills" }),
+    within(document.querySelector(".tools-tabs") as HTMLElement).getByRole(
+      "button",
+      { name: "navigation.skills" },
+    ),
   );
   fireEvent.click(await screen.findByText("previous-skill"));
   const uninstall = screen.getByRole("button", { name: "skills.uninstall" });
@@ -504,8 +518,14 @@ it("discards embedded Skills state after editing the same Remote connection", as
   expect(screen.queryByRole("button", { name: "skills.uninstall" })).toBeNull();
   expect(screen.queryByText("previous-skill")).toBeNull();
 
+  await waitFor(() =>
+    expect(document.querySelector(".tools-tabs")).not.toBeNull(),
+  );
   fireEvent.click(
-    await screen.findByRole("button", { name: "navigation.skills" }),
+    within(document.querySelector(".tools-tabs") as HTMLElement).getByRole(
+      "button",
+      { name: "navigation.skills" },
+    ),
   );
   expect(await screen.findByText("current-skill")).toBeVisible();
   await act(async () => previousContent.resolve("Previous host content"));
@@ -531,7 +551,7 @@ it("preserves an open MCP edit and its draft when only the connection label chan
     },
   ]);
 
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   fireEvent.click(
     await screen.findByRole("button", { name: "navigation.tools" }),
   );
@@ -579,7 +599,7 @@ it("preserves an open MCP edit and its draft when only the connection label chan
 // @lat: [[scheduled-jobs#Test specifications#Schedules parent target changes]]
 it("keeps a Schedules pane for label updates and replaces it for private target changes", async () => {
   const { scope } = fixture();
-  const { rerender } = render(<Layout connectionId="a" />);
+  const { rerender } = renderChat(<Layout connectionId="a" />);
   fireEvent.click(
     await screen.findByRole("button", { name: "navigation.schedules" }),
   );
@@ -630,7 +650,7 @@ it("keeps a retained run's empty avatar and tab on its original connection", asy
       avatar: target?.connectionId === "b" ? avatarB : avatarA,
     },
   ]);
-  const view = render(<Layout connectionId="a" />);
+  const view = renderChat(<Layout connectionId="a" />);
   await openAgents();
   fireEvent.click(document.querySelectorAll(".agents-row")[1]);
   await showSelectedChat();

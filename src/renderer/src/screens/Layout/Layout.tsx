@@ -1,3 +1,10 @@
+import { Mailbox } from "../../../../../boxu/ui/Mailbox";
+import { reportContinuation } from "../../../../../boxu/ui/reportContinuation";
+import { Dashboard } from "../../../../../boxu/ui/Dashboard";
+import { HotelData } from "../../../../../boxu/ui/HotelData";
+import { Gauge, MessageSquare, Plug, ChevronDown } from "lucide-react";
+import { brandName } from "../../../../../boxu/brand";
+import mark from "../../../../../boxu/assets/mark.svg";
 import type { DownloadProgress } from "../../../../shared/update-progress";
 import type { ProfileEditorTarget } from "../../../../shared/profile-editor-target";
 import { useUpdateDownloadText } from "../../components/common/useUpdateDownloadText";
@@ -54,10 +61,8 @@ import {
   Settings as SettingsIcon,
   Brain,
   Workflow,
-  Signal,
   Building,
   Globe,
-  KeyRound,
   Timer,
   Kanban as KanbanIcon,
   Download,
@@ -73,12 +78,12 @@ import FloatingPet from "../../components/pet/FloatingPet";
 
 // @lat: [[main-process#Deferred Office loading]]
 const Office = lazy(() => import("../Office/Office"));
-const World =
-  import.meta.env.DEV || import.meta.env.VITE_WORLD_PREVIEW === "true"
-    ? lazy(() => import("../World/WorldAccess"))
-    : null;
+const World = lazy(() => import("../World/WorldAccess"));
 
 type View =
+  | "deck"
+  | "hotelData"
+  | "email"
   | "chat"
   | "botGroups"
   | "discover"
@@ -94,24 +99,24 @@ type View =
   | "gateway";
 
 const PINNED_NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: string }[] = [
-  { view: "botGroups", icon: Users, labelKey: "botGroups.title" },
-  { view: "discover", icon: Compass, labelKey: "navigation.discover" },
-  // "agents" (Profiles) is reached from the sidebar-footer ProfileSwitcher's
-  // "Manage profiles" action rather than a top-level nav item.
-  { view: "office", icon: Building, labelKey: "navigation.office" },
-  { view: "world", icon: Globe, labelKey: "navigation.world" },
-  { view: "kanban", icon: KanbanIcon, labelKey: "navigation.kanban" },
-  // "skills" lives under the Discover tab (installed + community), so it's no
-  // longer a top-level nav item.
+  { view: "deck", icon: Gauge, labelKey: "boxu.cockpit" },
+  { view: "chat", icon: MessageSquare, labelKey: "navigation.chat" },
+  { view: "agents", icon: Users, labelKey: "navigation.agents" },
   { view: "schedules", icon: Timer, labelKey: "navigation.schedules" },
+  { view: "providers", icon: Plug, labelKey: "boxu.connections" },
 ];
-
-const FOOTER_NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: string }[] = [
-  { view: "providers", icon: KeyRound, labelKey: "navigation.providers" },
-  { view: "gateway", icon: Signal, labelKey: "navigation.gateway" },
-  { view: "tools", icon: Workflow, labelKey: "navigation.tools" },
-  { view: "memory", icon: Brain, labelKey: "navigation.memory" },
-];
+const ADVANCED_NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: string }[] =
+  [
+    { view: "tools", icon: Workflow, labelKey: "navigation.tools" },
+    { view: "skills", icon: Compass, labelKey: "navigation.skills" },
+    { view: "memory", icon: Brain, labelKey: "navigation.memory" },
+    { view: "kanban", icon: KanbanIcon, labelKey: "navigation.kanban" },
+    { view: "discover", icon: Compass, labelKey: "navigation.discover" },
+    { view: "office", icon: Building, labelKey: "navigation.office" },
+    { view: "world", icon: Globe, labelKey: "navigation.world" },
+  ];
+const FOOTER_NAV_ITEMS: { view: View; icon: LucideIcon; labelKey: string }[] =
+  [];
 
 const SIDEBAR_COLLAPSED_KEY = "hermes.sidebar.collapsed";
 const SIDEBAR_SCROLLBAR_HIDE_MS = 700;
@@ -129,9 +134,10 @@ function Layout({
   onReinstall,
   onDismissVerifyWarning,
 }: LayoutProps): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { openSettings } = useSettingsModal();
-  const [view, setView] = useState<View>("chat");
+  const [view, setView] = useState<View>("deck");
+  const [approvalHost, setApprovalHost] = useState<HTMLDivElement | null>(null);
   const [botGroupsEnabled, setBotGroupsEnabled] = useState(false);
   const connectionRevision = useConnectionTargetRevision();
   useEffect(() => {
@@ -188,6 +194,7 @@ function Layout({
   // otherwise mount two tabs for the same session (the live check straddles an
   // await, so it can't rely on `runs` state alone).
   const resumingRef = useRef<Set<string>>(new Set());
+  const reportRunsRef = useRef(new Map<string, string>());
   const sidebarChatScrollRef = useRef<HTMLDivElement | null>(null);
   const sidebarScrollbarHideRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -354,7 +361,7 @@ function Layout({
   // Tabs lazy-mount on first visit, then stay mounted (display:none toggle).
   // Keeps IPC refetch / DOM rebuild off the tab-switch hot path.
   const [visitedViews, setVisitedViews] = useState<Set<View>>(
-    () => new Set<View>(["chat"]),
+    () => new Set<View>(["deck", "chat"]),
   );
   // Remote-only mode — SSH tunnel has full access; only pure HTTP remote mode restricts screens
   const remoteMode = useRemoteOnlyMode(connectionId, view);
@@ -840,15 +847,28 @@ function Layout({
     });
   }, []);
 
+  const [windowFullscreen, setWindowFullscreen] = useState(false);
+  useEffect(
+    () => window.hermesAPI.onWindowFullscreen?.(setWindowFullscreen),
+    [],
+  );
   const sidebarToggleLabel = sidebarCollapsed
     ? t("navigation.expandSidebar")
     : t("navigation.collapseSidebar");
 
   return (
-    <div className="layout-shell">
+    <div
+      className="layout-shell"
+      data-mac={window.electron?.process?.platform === "darwin"}
+      data-fullscreen={windowFullscreen}
+    >
       <div className={`layout ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
         <aside className="sidebar">
           <div className="sidebar-brand">
+            <span className="boxu-sidebar-brand">
+              <img src={mark} alt="" width="24" height="24" />
+              <span className="sidebar-nav-label">{brandName(locale)}</span>
+            </span>
             <button
               className="sidebar-collapse-toggle"
               type="button"
@@ -875,25 +895,42 @@ function Layout({
           </div>
 
           <nav className="sidebar-nav sidebar-nav-pinned">
+            {PINNED_NAV_ITEMS.map(({ view: v, icon: Icon, labelKey }) => (
+              <button
+                key={v}
+                className={`sidebar-nav-item ${view === v || (v === "providers" && ["gateway", "hotelData", "email"].includes(view)) ? "active" : ""}`}
+                onClick={() => goTo(v)}
+                title={t(labelKey)}
+                aria-label={t(labelKey)}
+              >
+                <Icon size={17} />
+                <span className="sidebar-nav-label">{t(labelKey)}</span>
+              </button>
+            ))}
             <button
-              className={`sidebar-nav-item sidebar-new-chat ${
-                view === "chat" && currentSessionId === null ? "active" : ""
-              }`}
-              onClick={handleNewChat}
-              title={t("navigation.newChat")}
-              aria-label={t("navigation.newChat")}
+              className="sidebar-nav-item"
+              onClick={() =>
+                openSettings(undefined, {
+                  profile: activeProfile,
+                  connectionId,
+                })
+              }
+              title={t("navigation.settings")}
+              aria-label={t("navigation.settings")}
             >
-              <Plus size={16} />
+              <SettingsIcon size={17} />
               <span className="sidebar-nav-label">
-                {t("navigation.newChat")}
+                {t("navigation.settings")}
               </span>
             </button>
-            {PINNED_NAV_ITEMS.filter(
-              ({ view }) =>
-                (view !== "botGroups" || botGroupsEnabled) &&
-                (view !== "world" || World !== null),
-            ).map(({ view: v, icon: Icon, labelKey }) => {
-              return (
+          </nav>
+          <details className="boxu-advanced">
+            <summary>
+              <ChevronDown size={14} />
+              <span className="sidebar-nav-label">{t("boxu.advanced")}</span>
+            </summary>
+            <nav className="sidebar-nav">
+              {ADVANCED_NAV_ITEMS.map(({ view: v, icon: Icon, labelKey }) => (
                 <button
                   key={v}
                   className={`sidebar-nav-item ${view === v ? "active" : ""}`}
@@ -904,9 +941,17 @@ function Layout({
                   <Icon size={16} />
                   <span className="sidebar-nav-label">{t(labelKey)}</span>
                 </button>
-              );
-            })}
-          </nav>
+              ))}
+            </nav>
+          </details>
+          <button
+            className="sidebar-nav-item boxu-new-chat"
+            onClick={handleNewChat}
+            aria-label={t("navigation.newChat")}
+          >
+            <Plus size={16} />
+            <span className="sidebar-nav-label">{t("navigation.newChat")}</span>
+          </button>
 
           <div className="sidebar-chat-section" hidden={view === "botGroups"}>
             <div className="sidebar-nav-sessions">
@@ -1026,57 +1071,189 @@ function Layout({
         <main className="content">
           {/* Doubles as the window drag strip — keep it first so it owns the top
             band; the warning banner (if any) sits just below it. */}
-          <ActiveSessionsBar
-            runs={runs}
-            activeRunId={activeRunId}
-            onSelect={handleActivateRun}
-            onClose={handleCloseRun}
-            onNew={handleNewChat}
-            getAppearance={getAppearance}
-          />
+          {view === "chat" && (
+            <ActiveSessionsBar
+              runs={runs}
+              activeRunId={activeRunId}
+              onSelect={handleActivateRun}
+              onClose={handleCloseRun}
+              onNew={handleNewChat}
+              getAppearance={getAppearance}
+            />
+          )}
+          {["providers", "gateway", "hotelData", "email"].includes(view) && (
+            <nav
+              className="boxu-connection-tabs"
+              aria-label={t("boxu.connections")}
+            >
+              {(["providers", "gateway", "hotelData", "email"] as const).map(
+                (tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => goTo(tab)}
+                    aria-current={view === tab ? "page" : undefined}
+                  >
+                    {t(
+                      tab === "providers"
+                        ? "navigation.providers"
+                        : tab === "gateway"
+                          ? "navigation.gateway"
+                          : tab === "email"
+                            ? "boxu.email"
+                            : "boxu.hotelData",
+                    )}
+                  </button>
+                ),
+              )}
+            </nav>
+          )}
+          {view === "agents" && botGroupsEnabled && (
+            <div className="boxu-connection-tabs">
+              <button onClick={() => goTo("botGroups")}>
+                {t("botGroups.title")}
+              </button>
+            </div>
+          )}
+          {view === "botGroups" && (
+            <div className="boxu-connection-tabs">
+              <button onClick={() => goTo("agents")}>
+                {t("navigation.agents")}
+              </button>
+            </div>
+          )}
+          {view === "email" && (
+            <Mailbox
+              key={JSON.stringify([
+                connectionId,
+                activeProfile,
+                connectionRevision,
+              ])}
+              connectionId={connectionId}
+              profile={activeProfile}
+            />
+          )}
+          {view === "hotelData" && (
+            <HotelData
+              key={JSON.stringify([
+                connectionId,
+                activeProfile,
+                connectionRevision,
+              ])}
+              connectionId={connectionId}
+              profile={activeProfile}
+            />
+          )}
           {verifyWarning && onReinstall && onDismissVerifyWarning && (
             <VerifyWarningBanner
               onReinstall={onReinstall}
               onDismiss={onDismissVerifyWarning}
             />
           )}
-          <div style={paneStyle("chat")}>
-            {runs.map((run) => (
-              <div
-                key={run.runId}
-                style={{
-                  display:
-                    view === "chat" && run.runId === activeRunId
-                      ? "flex"
-                      : "none",
-                  flex: 1,
-                  flexDirection: "column",
-                  overflow: "hidden",
-                }}
-              >
-                <Chat
-                  runId={run.runId}
-                  connectionId={run.connectionId}
-                  initialMessages={run.seed}
-                  initialSessionId={run.sessionId}
-                  active={view === "chat" && run.runId === activeRunId}
-                  profile={run.profile}
-                  onNewChat={handleNewChat}
-                  onOpenDiagnose={(section?: string) =>
-                    openSettings(section, {
-                      profile: run.profile,
-                      connectionId: run.connectionId,
-                    })
-                  }
-                  onLoadingChange={handleRunLoading}
-                  onSessionIdChange={handleRunSessionId}
-                  onTitleChange={handleRunTitle}
-                  onUsageChange={handleRunUsage}
-                  agentAppearance={getAppearance(run.profile, run.connectionId)}
-                />
-              </div>
-            ))}
-          </div>
+          <Dashboard
+            connectionId={connectionId}
+            profile={activeProfile}
+            fullscreen={view === "chat"}
+            visible={view === "chat" || view === "deck"}
+            onData={() => goTo("hotelData")}
+            onRoutines={() => goTo("schedules")}
+            onChat={() => goTo("chat")}
+            onBrain={() => goTo("providers")}
+            onApprovalHost={setApprovalHost}
+            onReport={async (sessionId) => {
+              const choice = profileChoiceRevision.current;
+              const captured = profileTarget;
+              if (!captured || !isProfileCurrent(captured))
+                throw new Error("Connection changed");
+              const key = JSON.stringify([
+                connectionId,
+                activeProfile,
+                sessionId,
+              ]);
+              const existing = reportRunsRef.current.get(key);
+              if (
+                existing &&
+                runsRef.current.some((run) => run.runId === existing)
+              ) {
+                setActiveRunId(existing);
+                goTo("chat");
+                return;
+              }
+              // Full-tool conversations receive only the report, never the raw email/script prompt.
+              const items = (await window.hermesAPI.getSessionMessages(
+                sessionId,
+                connectionId,
+                activeProfile,
+              )) as DbHistoryItem[];
+              if (
+                choice !== profileChoiceRevision.current ||
+                !isProfileCurrent(captured)
+              )
+                throw new Error("Assistant changed");
+              const run = mintRun(
+                connectionId,
+                activeProfile,
+                dbItemsToChatMessages(
+                  reportContinuation(items, t("boxu.reportTrustNotice")),
+                ),
+              );
+              run.title = t("boxu.proactiveReports");
+              reportRunsRef.current.set(key, run.runId);
+              setRuns((prev) => [...prev, run]);
+              setActiveRunId(run.runId);
+              goTo("chat");
+            }}
+          >
+            <div className="deck-chat-runs">
+              {runs.map((run) => (
+                <div
+                  key={run.runId}
+                  style={{
+                    display:
+                      (view === "chat" || view === "deck") &&
+                      run.runId === activeRunId
+                        ? "flex"
+                        : "none",
+                    flex: 1,
+                    flexDirection: "column",
+                    overflow: "hidden",
+                  }}
+                >
+                  <Chat
+                    embedded={view === "deck"}
+                    runId={run.runId}
+                    deckApprovalHost={
+                      view === "deck" && run.runId === activeRunId
+                        ? approvalHost
+                        : null
+                    }
+                    connectionId={run.connectionId}
+                    initialMessages={run.seed}
+                    initialSessionId={run.sessionId}
+                    active={
+                      (view === "chat" || view === "deck") &&
+                      run.runId === activeRunId
+                    }
+                    profile={run.profile}
+                    onNewChat={handleNewChat}
+                    onOpenDiagnose={(section?: string) =>
+                      openSettings(section, {
+                        profile: run.profile,
+                        connectionId: run.connectionId,
+                      })
+                    }
+                    onLoadingChange={handleRunLoading}
+                    onSessionIdChange={handleRunSessionId}
+                    onTitleChange={handleRunTitle}
+                    onUsageChange={handleRunUsage}
+                    agentAppearance={getAppearance(
+                      run.profile,
+                      run.connectionId,
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
+          </Dashboard>
 
           {sessionsModalOpen && (
             <div

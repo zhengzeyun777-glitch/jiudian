@@ -29,6 +29,24 @@ interface PetActivityDetail {
 
 const POSITION_KEY = "hermes.one.pet.position.v1";
 
+function petPositionLimit(stage: HTMLElement): { x: number; y: number } {
+  const container = stage.parentElement!;
+  const box = container.getBoundingClientRect();
+  const composers = [
+    ...container.querySelectorAll<HTMLElement>(".chat-input-area"),
+  ]
+    .map((e) => e.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+  return {
+    x: Math.max(0, box.width - stage.offsetWidth),
+    y: Math.max(
+      0,
+      Math.min(box.height, ...composers.map((r) => r.top - box.top - 12)) -
+        stage.offsetHeight,
+    ),
+  };
+}
+
 /** A device-local position; selection, scale, and sprite bytes remain backend-owned. */
 export default function FloatingPet({
   connectionId,
@@ -305,19 +323,20 @@ export default function FloatingPet({
     const container = stage?.parentElement;
     if (!stage || !container) return;
     const clamp = (): void => {
+      const limit = petPositionLimit(stage);
       setPosition((previous) => {
-        if (!previous) return previous;
-        const next = {
-          x: Math.max(
-            0,
-            Math.min(previous.x, container.clientWidth - stage.offsetWidth),
-          ),
-          y: Math.max(
-            0,
-            Math.min(previous.y, container.clientHeight - stage.offsetHeight),
-          ),
+        const rect = stage.getBoundingClientRect();
+        const box = container.getBoundingClientRect();
+        const old = previous ?? {
+          x: rect.left - box.left,
+          y: rect.top - box.top,
         };
-        if (next.x === previous.x && next.y === previous.y) return previous;
+        const next = {
+          x: Math.max(0, Math.min(old.x, limit.x)),
+          y: Math.max(0, Math.min(old.y, limit.y)),
+        };
+        if (previous && next.x === previous.x && next.y === previous.y)
+          return previous;
         localStorage.setItem(POSITION_KEY, JSON.stringify(next));
         return next;
       });
@@ -326,6 +345,9 @@ export default function FloatingPet({
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(clamp);
     observer?.observe(container);
+    container
+      .querySelectorAll(".chat-input-area")
+      .forEach((e) => observer?.observe(e));
     window.addEventListener("resize", clamp);
     return () => {
       observer?.disconnect();
@@ -354,22 +376,10 @@ export default function FloatingPet({
     const stage = stageRef.current;
     const container = stage?.parentElement;
     if (!drag || !stage || !container) return;
-    const box = container.getBoundingClientRect();
+    const limit = petPositionLimit(stage);
     setPosition({
-      x: Math.max(
-        0,
-        Math.min(
-          box.width - stage.offsetWidth,
-          drag.startX + event.clientX - drag.x,
-        ),
-      ),
-      y: Math.max(
-        0,
-        Math.min(
-          box.height - stage.offsetHeight,
-          drag.startY + event.clientY - drag.y,
-        ),
-      ),
+      x: Math.max(0, Math.min(limit.x, drag.startX + event.clientX - drag.x)),
+      y: Math.max(0, Math.min(limit.y, drag.startY + event.clientY - drag.y)),
     });
   };
   const onPointerUp = (): void => {

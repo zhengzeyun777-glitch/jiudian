@@ -1,3 +1,4 @@
+import { useHotelData } from "../../../../../boxu/ui/useHotelData";
 import { useEffect, useState } from "react";
 import type { ProfileEditorTarget } from "../../../../shared/profile-editor-target";
 import { formatSessionUsage, type SessionUsage } from "./sessionUsage";
@@ -29,6 +30,26 @@ export function StatusBar({
   sessionUsage?: SessionUsage | null;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const { data } = useHotelData(connectionId || "local", activeProfile);
+  const [modelReady, setModelReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setModelReady(false);
+    const load = (): void => {
+      void window.hermesAPI
+        .validateChatReadiness?.(activeProfile, undefined, connectionId)
+        .then((result) => {
+          if (alive) setModelReady(result.ok);
+        })
+        .catch(() => {});
+    };
+    load();
+    const unsubscribe = window.hermesAPI.onModelLibraryChanged?.(load);
+    return () => {
+      alive = false;
+      unsubscribe?.();
+    };
+  }, [activeProfile, connectionId]);
   const [loadedInfo, setInfo] = useState<
     (StatusInfo & { target: ProfileEditorTarget }) | null
   >(null);
@@ -84,75 +105,100 @@ export function StatusBar({
   return (
     <footer className="status-bar" aria-label={t("common.statusBarLabel")}>
       <div className="status-bar-group">
-        {info && (
-          <>
-            <span
-              className={`status-dot ${info.gatewayRunning ? "online" : "offline"}`}
-              aria-hidden="true"
-            />
-            <span className="status-item status-strong">
-              {info.gatewayRunning
-                ? t("common.statusGateway")
-                : t("common.statusOffline")}
-            </span>
-            <span className="status-sep" aria-hidden="true">
-              &middot;
-            </span>
-            <span className="status-item">
-              {info.mode === "local"
-                ? t("common.statusModeLocal")
-                : info.mode === "remote"
-                  ? t("common.statusModeRemote")
-                  : info.mode === "ssh"
-                    ? t("common.statusModeSsh")
-                    : info.mode}
-            </span>
-            {info.model && (
+        <span className="status-item">
+          {t(
+            data?.status === "ready"
+              ? "boxu.dataReady"
+              : data?.status === "incomplete"
+                ? "boxu.dataIncomplete"
+                : "boxu.dataNotConnected",
+          )}
+        </span>
+        <span className="status-sep">·</span>
+        <span className="status-item">
+          {t(
+            modelReady
+              ? "boxu.statusModelReady"
+              : "boxu.statusModelUnavailable",
+          )}
+        </span>
+      </div>
+      <details className="boxu-status-details">
+        <summary>{t("boxu.advanced")}</summary>
+        <div className="boxu-status-technical">
+          <div className="status-bar-group">
+            {info && (
               <>
+                <span
+                  className={`status-dot ${info.gatewayRunning ? "online" : "offline"}`}
+                  aria-hidden="true"
+                />
+                <span className="status-item status-strong">
+                  {info.gatewayRunning
+                    ? t("common.statusGateway")
+                    : t("common.statusOffline")}
+                </span>
                 <span className="status-sep" aria-hidden="true">
                   &middot;
                 </span>
-                <span className="status-item">{info.model}</span>
+                <span className="status-item">
+                  {info.mode === "local"
+                    ? t("common.statusModeLocal")
+                    : info.mode === "remote"
+                      ? t("common.statusModeRemote")
+                      : info.mode === "ssh"
+                        ? t("common.statusModeSsh")
+                        : info.mode}
+                </span>
+                {info.model && (
+                  <>
+                    <span className="status-sep" aria-hidden="true">
+                      &middot;
+                    </span>
+                    <span className="status-item">{info.model}</span>
+                  </>
+                )}
+                <span className="status-sep" aria-hidden="true">
+                  &middot;
+                </span>
+                <span className="status-item">
+                  {t("common.skillsCount", { count: info.skillCount })}
+                </span>
               </>
             )}
+            {usageDisplay ? (
+              <>
+                {info && (
+                  <span className="status-sep" aria-hidden="true">
+                    &middot;
+                  </span>
+                )}
+                <span
+                  className={`status-item status-usage${usageDisplay.warn ? " status-usage-warn" : ""}`}
+                  title={usageDisplay.title}
+                  aria-label={usageDisplay.title.replace(/\n/g, ", ")}
+                >
+                  {[usageDisplay.context, usageDisplay.totals]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </>
+            ) : null}
+          </div>
+          <div className="status-bar-group status-bar-hints">
+            <span className="status-item">
+              <kbd className="status-kbd">/</kbd> {t("common.commandsHint")}
+            </span>
             <span className="status-sep" aria-hidden="true">
               &middot;
             </span>
             <span className="status-item">
-              {t("common.skillsCount", { count: info.skillCount })}
+              <kbd className="status-kbd">{mod},</kbd>{" "}
+              {t("common.settingsHint")}
             </span>
-          </>
-        )}
-        {usageDisplay ? (
-          <>
-            {info && (
-              <span className="status-sep" aria-hidden="true">
-                &middot;
-              </span>
-            )}
-            <span
-              className={`status-item status-usage${usageDisplay.warn ? " status-usage-warn" : ""}`}
-              title={usageDisplay.title}
-              aria-label={usageDisplay.title.replace(/\n/g, ", ")}
-            >
-              {[usageDisplay.context, usageDisplay.totals]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </>
-        ) : null}
-      </div>
-      <div className="status-bar-group status-bar-hints">
-        <span className="status-item">
-          <kbd className="status-kbd">/</kbd> {t("common.commandsHint")}
-        </span>
-        <span className="status-sep" aria-hidden="true">
-          &middot;
-        </span>
-        <span className="status-item">
-          <kbd className="status-kbd">{mod},</kbd> {t("common.settingsHint")}
-        </span>
-      </div>
+          </div>
+        </div>
+      </details>
     </footer>
   );
 }

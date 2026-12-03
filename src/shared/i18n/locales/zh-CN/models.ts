@@ -23,4 +23,12 @@ export default {
   apiKeyLabel: "API Key",
   apiKeyHint:
     "保存为环境变量。会按 URL 匹配对应的环境变量名,否则使用 CUSTOM_API_KEY。",
+  browseRegistry: "浏览模型",
+  registryTitle: "模型目录",
+  registrySearchPlaceholder: "搜索服务与模型…",
+  registryAddButton: "添加",
+  registryAddedLabel: "已添加",
+  registryCustomBadge: "自定义地址",
+  registryAdded: "已添加 {{name}}",
+  registryLoadError: "无法加载模型目录",
 } as const;

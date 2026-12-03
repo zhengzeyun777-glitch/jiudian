@@ -90,7 +90,7 @@ function Schedules({
   const loadJobs = useCallback(async (): Promise<void> => {
     try {
       const list = await window.hermesAPI.listCronJobs(true, profile);
-      setJobs(list);
+      setJobs(list.filter((job) => !job.name.startsWith("boxu:email:")));
       setHistoryRefresh((n) => n + 1);
     } catch {
       setError(t("schedules.loadFailed"));
@@ -524,7 +524,7 @@ function Schedules({
 
       <div className="schedules-header">
         <div>
-          <h2 className="schedules-title">{t("schedules.title")}</h2>
+          <h2 className="schedules-title">{t("navigation.schedules")}</h2>
           <p className="schedules-subtitle">{t("schedules.subtitle")}</p>
         </div>
         <div className="schedules-header-actions">

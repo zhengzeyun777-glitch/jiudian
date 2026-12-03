@@ -1,3 +1,6 @@
+import { LiveVoiceCore } from "../../../../../boxu/ui/VoiceCore";
+import { createPortal } from "react-dom";
+import { ApprovalCard } from "./ApprovalCard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Zap, Globe } from "lucide-react";
@@ -31,7 +34,6 @@ import { useI18n } from "../../components/useI18n";
 import { useChatPreferences } from "../../components/ChatPreferencesProvider";
 import { buildChatTranscript } from "./transcriptUtils";
 import { ConfigHealthBanner } from "../../components/ConfigHealthBanner";
-import FollowUsModal from "../../components/FollowUsModal";
 import type { Attachment } from "../../../../shared/attachments";
 import type { ApprovalChoice } from "../../../../shared/chat-approval";
 import type { SessionModelOverride } from "../../../../shared/model-override";
@@ -101,6 +103,8 @@ function playFinishChime(): void {
 }
 
 interface ChatProps {
+  embedded?: boolean;
+  deckApprovalHost?: HTMLDivElement | null;
   /** Stable id for this conversation/run. One <Chat> is mounted per run; all
    *  remain mounted (background sessions) and only the active one is shown. */
   runId: string;
@@ -136,6 +140,8 @@ interface ChatProps {
 }
 
 function Chat({
+  embedded = false,
+  deckApprovalHost,
   runId,
   connectionId,
   initialMessages,
@@ -170,6 +176,7 @@ function Chat({
   const { messages, setMessages, messagesRef } =
     useTranscriptState(initialMessages);
   const [isLoading, setIsLoading] = useState(false);
+
   useEffect(() => {
     onLoadingChange?.(runId, isLoading);
   }, [runId, isLoading, onLoadingChange]);
@@ -292,6 +299,11 @@ function Chat({
   >(undefined);
   const sessionModelOverrideLoadedRef = useRef<boolean>(!initialSessionId);
   const dragCounter = useRef(0);
+  const [voiceState, setVoiceState] = useState({
+    recording: false,
+    transcribing: false,
+    level: 0,
+  });
   const chatInputRef = useRef<ChatInputHandle>(null);
   const queueRef = useRef<QueuedMessage[]>([]);
   const queueOwner = JSON.stringify([runId, connectionId, profile]);
@@ -1332,7 +1344,7 @@ function Chat({
 
   return (
     <div
-      className="chat-container"
+      className={`chat-container ${embedded ? "chat-embedded" : ""} ${messages.length ? "has-messages" : "is-empty"}`}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -1340,11 +1352,24 @@ function Chat({
     >
       <ConfigHealthBanner profile={profile} onOpenDiagnose={onOpenDiagnose} />
 
+      {embedded && messages.length > 0 && (
+        <LiveVoiceCore busy={isLoading} input={voiceState} compact />
+      )}
       <div className="chat-body">
         <div className="chat-transcript-pane">
           <div className="chat-messages" ref={containerRef}>
             <div className="chat-transcript" ref={contentRef}>
-              {messages.length === 0 ? (
+              {messages.length === 0 && embedded ? (
+                <div className="deck-chat-greeting">
+                  <LiveVoiceCore
+                    busy={isLoading}
+                    input={voiceState}
+                    compact={false}
+                  />
+                  <h2>{t("boxu.greeting")}</h2>
+                  <p>{t("boxu.greetingHint")}</p>
+                </div>
+              ) : messages.length === 0 ? (
                 <ChatEmptyState
                   onSelectSuggestion={handleSuggestion}
                   agent={agentAvatar}
@@ -1400,6 +1425,7 @@ function Chat({
         />
         <ChatInput
           ref={chatInputRef}
+          onVoiceChange={setVoiceState}
           isLoading={isLoading}
           hasSession={!!hermesSessionId}
           sessionId={hermesSessionId}
@@ -1509,7 +1535,24 @@ function Chat({
         }}
       />
       {/* Show follow-us modal only after setup is complete */}
-      {active && connectionModeLoaded && readiness.ok && <FollowUsModal />}
+      {deckApprovalHost &&
+        createPortal(
+          messages
+            .filter(
+              (m): m is ApprovalMessage =>
+                m.kind === "approval" && !m.resolved && !m.unavailable,
+            )
+            .map((msg) => (
+              <ApprovalCard
+                key={msg.id}
+                msg={msg}
+                isActive
+                onRespond={handleApprovalRespond}
+                onResolved={handleApprovalResolved}
+              />
+            )),
+          deckApprovalHost,
+        )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { brand } from "../../../../boxu/brand";
 // In-house analytics client.
 //
 // Events are POSTed to the Hermes analytics service:
@@ -26,7 +27,7 @@ function isConfigured(): boolean {
   // blocked at preflight and only spams the console — and dev sessions
   // shouldn't pollute production metrics. Packaged builds run `vite build`
   // (import.meta.env.DEV === false) and are unaffected.
-  if (import.meta.env.DEV) return false;
+  if (!brand.analyticsEnabled || import.meta.env.DEV) return false;
   return ANALYTICS_BASE_URL.length > 0 && ANALYTICS_API_KEY.length > 0;
 }
 
@@ -35,8 +36,8 @@ function isAnalyticsEnabled(): boolean {
   const configured = isConfigured();
   try {
     const stored = localStorage.getItem(ANALYTICS_CONSENT_KEY);
-    if (stored === null) return configured; // First run: enabled if configured
-    return stored === "true";
+    if (stored === null) return false; // First run: enabled if configured
+    return configured && stored === "true";
   } catch {
     return false;
   }

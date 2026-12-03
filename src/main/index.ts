@@ -1,3 +1,4 @@
+import "../../boxu/user-data";
 import "./system-ca-trust";
 import { app } from "electron";
 import { applyGpuPreferences, installGpuCrashGuard } from "./gpu-fallback";

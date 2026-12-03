@@ -184,3 +184,20 @@ describe("setModelConfig — base_url substitution", () => {
     }
   });
 });
+
+// @lat: [[boxu#Tests#Streaming YAML preservation]]
+it.each([
+  ["streaming:\n  enabled: false\n", "streaming:\n  enabled: true\n"],
+  ["streaming: false # legacy\n", "streaming: true # legacy\n"],
+  [
+    "# before\nstreaming: # map\n  # enabled comment\n  enabled: false # keep\nnext: 2 # adjacent\n",
+    "streaming: # map\n  # enabled comment\n  enabled: true # keep\nnext: 2 # adjacent\n",
+  ],
+])("preserves streaming shape and comments (%s)", async (input, expected) => {
+  writeFileSync(join(TEST_DIR, "config.yaml"), input);
+  const { setModelConfig } = await importConfigWithHome(TEST_DIR);
+  setModelConfig("auto", "example", "");
+  expect(readFileSync(join(TEST_DIR, "config.yaml"), "utf8")).toContain(
+    expected,
+  );
+});

@@ -1,3 +1,5 @@
+import type { MailRequest, MailState } from "../../boxu/mail/types";
+import type { HotelSnapshot } from "../../boxu/data/types";
 import type {
   DownloadProgress,
   InstallProgress,
@@ -290,6 +292,10 @@ interface KanbanCreateTaskInput {
 }
 
 interface HermesAPI {
+  hotelSnapshot: (
+    connectionId: string,
+    profile: string,
+  ) => Promise<HotelSnapshot>;
   worldAccess: () => Promise<WorldAccess>;
   onWorldSessionRequired: (callback: () => void) => () => void;
   worldProfileSettings: (
@@ -1222,6 +1228,12 @@ interface HermesAPI {
   onUpdateError: (callback: (message: string) => void) => () => void;
 
   // Menu events
+  boxuMail: (
+    connectionId: string,
+    profile: string,
+    request: MailRequest,
+  ) => Promise<MailState>;
+  onWindowFullscreen: (callback: (fullscreen: boolean) => void) => () => void;
   onMenuNewChat: (callback: () => void) => () => void;
   onMenuSearchSessions: (callback: () => void) => () => void;
 

@@ -1,8 +1,8 @@
 # Desktop Updates
 
-Desktop updates use GitHub releases and expose both a startup upgrade action and a Settings auto-upgrade preference.
+Boxu disables desktop update checks when its brand feed is empty; an explicitly configured HTTPS generic feed can enable the retained update lifecycle.
 
-The Electron main process configures `electron-updater` against the repository publisher metadata from `electron-builder.yml`, which points at `fathah/hermes-desktop`. [[src/main/app/updater.ts#setupUpdater]] registers update IPC handlers, persists the auto-upgrade preference under Electron `userData`, and applies that preference to `autoUpdater.autoDownload`.
+The Electron main process consults `boxu/brand.json`; it never uses the upstream GitHub publisher. An empty feed registers inert IPC handlers without checking or downloading. [[src/main/app/updater.ts#setupUpdater]] registers update IPC handlers, persists the auto-upgrade preference under Electron `userData`, and applies that preference to `autoUpdater.autoDownload`.
 
 When GitHub reports a newer release, [[src/renderer/src/screens/Layout/Layout.tsx#Layout]] shows an upgrade button in the sidebar footer as soon as the app reaches the main layout. The button downloads the update when needed, shows download progress, and changes into a restart action after the update is ready.
 

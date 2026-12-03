@@ -1,3 +1,4 @@
+import { canCheckForUpdates } from "../boxu/brand";
 // @vitest-environment node
 import { mkdtempSync, readFileSync, rmSync } from "fs";
 import * as fs from "fs";
@@ -7,7 +8,10 @@ import { runInNewContext } from "vm";
 import ts from "typescript";
 import { expect, it, vi } from "vitest";
 
-function updaterFixture(checkResult: unknown = null): {
+function updaterFixture(
+  checkResult: unknown = null,
+  updateSource = "https://updates.example.invalid",
+): {
   emit: (progress: unknown) => void;
   invoke: (channel: string) => unknown;
   send: ReturnType<typeof vi.fn>;
@@ -21,6 +25,7 @@ function updaterFixture(checkResult: unknown = null): {
     on: (name: string, listener: (value: unknown) => void) =>
       events.set(name, listener),
     checkForUpdates: async () => checkResult,
+    setFeedURL: vi.fn(),
   };
   const load = (file: string): Record<string, unknown> => {
     const output = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -35,6 +40,11 @@ function updaterFixture(checkResult: unknown = null): {
       process: { env: {} },
       setTimeout: vi.fn(),
       require: (name: string) => {
+        if (name === "../../../boxu/brand")
+          return {
+            brand: { updateSource },
+            canCheckForUpdates: () => canCheckForUpdates(updateSource),
+          };
         if (name === "electron")
           return {
             app: { isPackaged: true, getPath: () => dir },
@@ -148,6 +158,21 @@ it("reports the newer release version when an update is available", async () => 
   });
   try {
     await expect(f.invoke("check-for-updates")).resolves.toBe("0.8.0");
+  } finally {
+    f.cleanup();
+  }
+});
+
+it("registers inert update handlers when the brand feed is empty", async () => {
+  const f = updaterFixture(
+    { isUpdateAvailable: true, updateInfo: { version: "99.0.0" } },
+    "",
+  );
+  try {
+    await expect(f.invoke("check-for-updates")).resolves.toBeNull();
+    expect(f.invoke("get-auto-upgrade-enabled")).toBe(false);
+    f.emit({ percent: 50 });
+    expect(f.send).not.toHaveBeenCalled();
   } finally {
     f.cleanup();
   }

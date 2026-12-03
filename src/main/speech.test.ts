@@ -11,12 +11,16 @@ const state = vi.hoisted(() => ({
   getConfig: vi.fn(),
   setConfig: vi.fn(),
   getSecret: vi.fn(),
+  macSpeech: vi.fn(),
 }));
 vi.mock("./config", () => ({
   getActiveConnection: () => ({ connectionId: state.active }),
   getConnectionConfig: () => state.connection,
   getConfigValue: (...args: unknown[]) => state.getConfig(...args),
   setMiniMaxSpeechConfigValue: (...args: unknown[]) => state.setConfig(...args),
+}));
+vi.mock("../../boxu/data/mac-speech", () => ({
+  synthesizeMacSpeech: (...args: unknown[]) => state.macSpeech(...args),
 }));
 vi.mock("./secrets", () => ({
   getSecret: (...args: unknown[]) => state.getSecret(...args),
@@ -109,6 +113,7 @@ beforeEach(() => {
     apiKey: "",
     ssh: {},
   } as ConnectionConfig;
+  state.macSpeech.mockReset();
   state.getConfig.mockReset();
   state.setConfig.mockReset();
   state.getSecret.mockReset().mockReturnValue("work-key");
@@ -261,4 +266,32 @@ it("actual settings IPC validates target and values before writing only the expl
   state.connection.mode = "ssh";
   expect(() => getSpeechConfig("work", target)).toThrow("only on a Local");
   expect(state.setConfig).not.toHaveBeenCalled();
+});
+
+// @lat: [[boxu#Tests#Native speech keeps target authority]]
+it("uses configured system speech without a vendor call and rechecks a changed target", async () => {
+  state.getConfig.mockImplementation((key: string) =>
+    key === "tts.provider" ? "macos" : "",
+  );
+  const audio = {
+    audio: new Uint8Array([82, 73, 70, 70]),
+    mimeType: "audio/wav",
+  };
+  state.macSpeech.mockResolvedValue(audio);
+  expect(await runSpeechRequest(owner(), request())).toBe(audio);
+  expect(state.macSpeech).toHaveBeenCalledWith(
+    "hello",
+    expect.any(AbortSignal),
+  );
+  expect(fetch).not.toHaveBeenCalled();
+  let finish!: (value: typeof audio) => void;
+  state.macSpeech.mockReturnValueOnce(
+    new Promise<typeof audio>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const pending = runSpeechRequest(owner(), request("changed-target"));
+  state.active = "B";
+  finish(audio);
+  await expect(pending).rejects.toThrow("connection changed");
 });

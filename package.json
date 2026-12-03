@@ -24,12 +24,14 @@
     "dev:fresh": "HERMES_HOME=$(mktemp -d -t hermes-fresh) electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron --no && electron-builder install-app-deps",
-    "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
-    "build:mac": "electron-vite build && electron-builder --mac",
-    "build:linux": "electron-vite build && electron-builder --linux",
-    "build:rpm": "npm run build && electron-builder --linux rpm",
-    "test:watch": "vitest"
+    "build:unpack": "npm run build && electron-builder --config boxu/electron-builder.cjs --dir",
+    "build:win": "npm run build && electron-builder --config boxu/electron-builder.cjs --win",
+    "build:mac": "electron-vite build && electron-builder --config boxu/electron-builder.cjs --mac",
+    "build:linux": "electron-vite build && electron-builder --config boxu/electron-builder.cjs --linux",
+    "build:rpm": "npm run build && electron-builder --config boxu/electron-builder.cjs --linux rpm",
+    "test:watch": "vitest",
+    "boxu:install": "node boxu/install.mjs",
+    "test:boxu": "node boxu/tests/run.mjs"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

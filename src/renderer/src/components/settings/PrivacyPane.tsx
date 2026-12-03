@@ -1,12 +1,9 @@
 import { useI18n } from "../useI18n";
-import { setAnalyticsConsent } from "../../utils/analytics";
 import { Toggle } from "../common/Toggle";
-import { useSettings } from "./SettingsDataContext";
 
 /** Anonymous usage analytics consent. */
 export default function PrivacyPane(): React.JSX.Element {
   const { t } = useI18n();
-  const { analyticsEnabled, setAnalyticsEnabled } = useSettings();
 
   return (
     <div className="settings-modal-pane">
@@ -16,16 +13,14 @@ export default function PrivacyPane(): React.JSX.Element {
             {t("settings.analytics.label")}
           </div>
           <div className="settings-field-hint">
-            {t("settings.analytics.hint")}
+            {t("boxu.analyticsDisabled")}
           </div>
         </div>
         <Toggle
-          checked={analyticsEnabled}
+          checked={false}
+          disabled
           label={t("settings.analytics.label")}
-          onCheckedChange={(enabled) => {
-            setAnalyticsEnabled(enabled);
-            setAnalyticsConsent(enabled);
-          }}
+          onCheckedChange={() => {}}
         />
       </div>
     </div>

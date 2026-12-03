@@ -13,6 +13,8 @@ export default {
     },
     appearance: "外观",
     language: "语言",
+    pets: "宠物",
+    notifications: "通知",
     privacy: "隐私",
     connection: "连接",
     network: "网络",
@@ -40,6 +42,7 @@ export default {
     system: "跟随系统",
     light: "浅色",
     dark: "深色",
+    more: "另有 {{count}} 种…",
   },
   language: {
     label: "语言",
@@ -125,4 +128,38 @@ export default {
     "你已连接到远程 Hermes 服务器。模型选择、提供商 API Key 和凭据均在服务器的 <code>~/.hermes/.env</code> 和 <code>config.yaml</code> 中管理。请在主机上编辑（例如 <code>docker exec -it hermes vi /opt/data/.env</code>）然后重启容器。",
   connectionMode: "模式",
   switchedToLocal: "已切换到本地模式",
+  agentSubtitle: "本机 AI 引擎",
+  desktopSubtitle: "当前桌面应用",
+  statusUpToDate: "已是最新版本",
+  statusUpdateAvailable: "有可用更新",
+  statusUpdateReady: "更新已就绪",
+  statusDesktopUpdateRequired: "需要更新桌面应用",
+  agentNewerThanDesktop:
+    "此引擎的接口版本高于当前桌面应用支持的版本，请在升级桌面应用后核对兼容性。",
+  roundedCorners: {
+    label: "圆角",
+    hint: "关闭后，全应用使用直角。",
+  },
+  font: {
+    label: "字体",
+    manrope: "Manrope",
+    gsans: "G Sans",
+    hint: "选择界面字体",
+  },
+  hardwareAcceleration: {
+    label: "硬件加速",
+    auto: "自动",
+    on: "始终开启",
+    off: "始终关闭",
+    hint: "可用时使用 GPU 渲染。",
+    envOverride:
+      "当前由 HERMES_DISABLE_GPU 环境变量控制，移除此变量后设置才会生效。",
+    restartToApply: "重启后生效。",
+    restartNow: "立即重启",
+    saveFailed: "无法保存此设置。",
+  },
+  notifications: {
+    completionSound: "回复完成时播放提示音",
+    completionSoundHint: "对当前及后台对话生效，视觉状态提示始终保留。",
+  },
 } as const;

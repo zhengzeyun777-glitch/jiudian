@@ -32,7 +32,10 @@ function readStoredLocale(): AppLocale {
   } catch {
     /* ignore */
   }
-  return DEFAULT_ACTIVE_LOCALE;
+  return typeof navigator !== "undefined" &&
+    navigator.language.toLowerCase().startsWith("zh")
+    ? "zh-CN"
+    : DEFAULT_ACTIVE_LOCALE;
 }
 
 const initialLocale = readStoredLocale();

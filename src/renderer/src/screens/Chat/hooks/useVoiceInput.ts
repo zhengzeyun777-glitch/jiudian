@@ -26,6 +26,7 @@ const RECORDER_TIMESLICE_MS = 1000;
 export interface UseVoiceInput {
   supported: boolean;
   recording: boolean;
+  level: number;
   /** A transcription request is in flight (final pass on the recorder path). */
   transcribing: boolean;
   error: string | null;
@@ -62,6 +63,11 @@ export function useVoiceInput(
   profile?: string,
 ): UseVoiceInput {
   const [recording, setRecording] = useState(false);
+  const [level, setLevel] = useState(0);
+  const meterRef = useRef<{
+    context: AudioContext;
+    timer: ReturnType<typeof setInterval>;
+  } | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +92,12 @@ export function useVoiceInput(
   const supported = !!SpeechCtor || canRecord;
 
   const stopStream = useCallback(() => {
+    if (meterRef.current) {
+      clearInterval(meterRef.current.timer);
+      void meterRef.current.context.close();
+      meterRef.current = null;
+    }
+    setLevel(0);
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     streamRef.current = null;
   }, []);
@@ -128,6 +140,23 @@ export function useVoiceInput(
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
+      if (typeof AudioContext !== "undefined") {
+        const context = new AudioContext();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 256;
+        context.createMediaStreamSource(stream).connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        const timer = setInterval(() => {
+          if (document.hidden) return;
+          analyser.getByteTimeDomainData(samples);
+          const rms = Math.sqrt(
+            samples.reduce((sum, n) => sum + ((n - 128) / 128) ** 2, 0) /
+              samples.length,
+          );
+          setLevel(Math.min(1, rms * 5));
+        }, 80);
+        meterRef.current = { context, timer };
+      }
       chunksRef.current = [];
       finalizingRef.current = false;
       inFlightRef.current = false;
@@ -158,6 +187,7 @@ export function useVoiceInput(
       setRecording(true);
       setError(null);
     } catch {
+      stopStream();
       setError(
         localizeDefinition("Microphone access was denied or is unavailable."),
       );
@@ -266,5 +296,5 @@ export function useVoiceInput(
     [stopStream],
   );
 
-  return { supported, recording, transcribing, error, toggle };
+  return { supported, recording, level, transcribing, error, toggle };
 }

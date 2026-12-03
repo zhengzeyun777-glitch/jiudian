@@ -189,6 +189,52 @@ describe("FloatingPet", () => {
       top: "0px",
     });
   });
+  it("keeps an enabled pet above the visible composer, including saved positions", async () => {
+    localStorage.setItem(
+      "hermes.one.pet.position.v1",
+      JSON.stringify({ x: 900, y: 900 }),
+    );
+    open.mockResolvedValue(client);
+    petRequest.mockResolvedValue({ enabled: true, slug: "cat" });
+    refresh.mockResolvedValue({
+      enabled: true,
+      slug: "cat",
+      spritesheetBase64: "image",
+    });
+    const measure = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return {
+          x: 0,
+          y: 0,
+          left: 0,
+          top: this.classList.contains("chat-input-area") ? 500 : 0,
+          width: 1000,
+          height: this.classList.contains("pet-floating") ? 100 : 700,
+          right: 1000,
+          bottom: 700,
+          toJSON: () => ({}),
+        };
+      });
+    const height = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockReturnValue(100);
+    const width = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(100);
+    const view = render(
+      <div>
+        <div className="chat-input-area" />
+        <FloatingPet connectionId="machine-a" profile="default" busy={false} />
+      </div>,
+    );
+    expect(await screen.findByText("cat: idle")).toBeInTheDocument();
+    const pet = view.container.querySelector<HTMLElement>(".pet-floating")!;
+    expect(parseFloat(pet.style.top)).toBe(388);
+    measure.mockRestore();
+    height.mockRestore();
+    width.mockRestore();
+  });
   it("shows failure rather than a success wave when a turn ends without message.complete", async () => {
     open.mockResolvedValue(client);
     petRequest.mockResolvedValue({

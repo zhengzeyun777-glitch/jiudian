@@ -209,9 +209,21 @@ function ConfigHealthReport({
               <SeverityIcon severity={issue.severity} />
               <span className="diagnose-issue-code">{issue.code}</span>
             </div>
-            <p className="diagnose-issue-message">{issue.message}</p>
+            <p className="diagnose-issue-message">
+              {issue.code === "EMPTY_API_SERVER_KEY"
+                ? t("diagnose.missingApiKey.message", {
+                    defaultValue: issue.message,
+                  })
+                : issue.message}
+            </p>
             {issue.detail && (
-              <p className="diagnose-issue-detail">{issue.detail}</p>
+              <p className="diagnose-issue-detail">
+                {issue.code === "EMPTY_API_SERVER_KEY"
+                  ? t("diagnose.missingApiKey.detail", {
+                      defaultValue: issue.detail,
+                    })
+                  : issue.detail}
+              </p>
             )}
             {issue.locations.length > 0 && (
               <ul className="diagnose-issue-locations">

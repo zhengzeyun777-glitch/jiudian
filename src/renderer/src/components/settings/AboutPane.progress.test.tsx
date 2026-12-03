@@ -10,6 +10,22 @@ import { sharedI18n } from "../../../../shared/i18n";
 import { SettingsDataContext } from "./SettingsDataContext";
 import { useSettingsData } from "./useSettingsData";
 import AboutPane from "./AboutPane";
+const updateFeed = vi.hoisted(() => ({
+  value: "https://updates.example.invalid",
+}));
+vi.mock("../../../../../boxu/brand", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../../../boxu/brand")>();
+  return {
+    ...actual,
+    brand: {
+      ...actual.brand,
+      get updateSource() {
+        return updateFeed.value;
+      },
+    },
+  };
+});
 
 vi.mock("../useI18n", () => ({
   useI18n: () => ({
@@ -69,6 +85,7 @@ function Harness({
 }
 
 beforeEach(async () => {
+  updateFeed.value = "https://updates.example.invalid";
   await sharedI18n.changeLanguage("en");
   localStorage.clear();
   localStorage.setItem("hermes-openclaw-dismissed", "true");
@@ -140,6 +157,23 @@ async function ready(): Promise<void> {
     expect(screen.getByRole("button", { name: "Update Engine" })).toBeEnabled(),
   );
 }
+it("shows the brand and no-feed state without a dead updater control", async () => {
+  updateFeed.value = "";
+  render(<Harness />);
+  await ready();
+  expect(
+    screen.getByText("Boxu", { selector: ".settings-card-title" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(sharedI18n.t("boxu.noUpdateSource")),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", {
+      name: sharedI18n.t("settings.checkForUpdates"),
+    }),
+  ).not.toBeInTheDocument();
+  expect(window.hermesAPI.checkForUpdates).not.toHaveBeenCalled();
+});
 
 // @lat: [[agent-capabilities#Test specifications#Future contract update direction]]
 it.each(["en", "he"])(

@@ -1,3 +1,4 @@
+import { brand, brandName } from "../../../../../boxu/brand";
 import { useUpdateDownloadText } from "../common/useUpdateDownloadText";
 import {
   Bug,
@@ -14,7 +15,7 @@ import {
 import { useI18n } from "../useI18n";
 import BrandLogo from "../common/BrandLogo";
 import { Toggle } from "../common/Toggle";
-import hermesIcon from "../../assets/hermes-icon.svg";
+import hermesIcon from "../../../../../boxu/assets/mark.svg";
 import pythonLogo from "../../assets/logos/python.svg";
 import openaiLogo from "../../assets/logos/openai.svg";
 import { ConfigHealth } from "../../screens/Settings/ConfigHealth";
@@ -30,7 +31,7 @@ export default function AboutPane({
 }: {
   showHealthStatus?: boolean;
 }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const {
     profile,
     hermesHome,
@@ -77,6 +78,15 @@ export default function AboutPane({
 
   return (
     <div className="settings-modal-pane">
+      <section className="settings-card">
+        <header className="settings-card-head">
+          <div>
+            <h2>{brandName(locale)}</h2>
+            <p>{locale === "zh-CN" ? brand.about["zh-CN"] : brand.about.en}</p>
+            <p>{brand.attribution}</p>
+          </div>
+        </header>
+      </section>
       <ConfigHealth
         key={profile || "default"}
         profile={profile}
@@ -256,15 +266,15 @@ export default function AboutPane({
               width={20}
               height={20}
               className="brand-logo brand-logo--match-theme"
-              alt={t("settings.desktopTitle")}
+              alt={brandName(locale)}
             />
           </span>
           <div className="settings-card-headtext">
-            <div className="settings-card-title">
-              {t("settings.desktopTitle")}
-            </div>
+            <div className="settings-card-title">{brandName(locale)}</div>
             <div className="settings-card-sub">
-              {t("settings.desktopSubtitle")}
+              {brand.updateSource
+                ? t("settings.desktopSubtitle")
+                : t("boxu.noUpdateSource")}
             </div>
           </div>
           {desktopUpdateState === "ready" ? (
@@ -294,13 +304,15 @@ export default function AboutPane({
           </div>
 
           <div className="settings-card-actions">
-            <DesktopUpdateButton
-              state={desktopUpdateState}
-              version={desktopUpdateVersion}
-              downloadTitle={downloadText.title}
-              onCheck={checkDesktopUpdate}
-              onAct={handleDesktopUpdate}
-            />
+            {brand.updateSource && (
+              <DesktopUpdateButton
+                state={desktopUpdateState}
+                version={desktopUpdateVersion}
+                downloadTitle={downloadText.title}
+                onCheck={checkDesktopUpdate}
+                onAct={handleDesktopUpdate}
+              />
+            )}
             {desktopUpdateState === "uptodate" && (
               <span className="settings-card-actions-note">
                 {t("settings.onLatestVersion")}
@@ -319,24 +331,28 @@ export default function AboutPane({
             </div>
           )}
 
-          <div className="settings-toggle-row">
-            <div className="settings-toggle-text">
-              <div className="settings-toggle-title">
-                {t("settings.autoUpgradeDesktop")}
-                {autoUpgradeSaved && (
-                  <span className="settings-saved">{t("settings.saved")}</span>
-                )}
+          {brand.updateSource && (
+            <div className="settings-toggle-row">
+              <div className="settings-toggle-text">
+                <div className="settings-toggle-title">
+                  {t("settings.autoUpgradeDesktop")}
+                  {autoUpgradeSaved && (
+                    <span className="settings-saved">
+                      {t("settings.saved")}
+                    </span>
+                  )}
+                </div>
+                <div className="settings-field-hint">
+                  {t("settings.autoUpgradeDesktopHint")}
+                </div>
               </div>
-              <div className="settings-field-hint">
-                {t("settings.autoUpgradeDesktopHint")}
-              </div>
+              <Toggle
+                checked={autoUpgradeEnabled}
+                label={t("settings.autoUpgradeDesktop")}
+                onCheckedChange={handleAutoUpgradeChange}
+              />
             </div>
-            <Toggle
-              checked={autoUpgradeEnabled}
-              label={t("settings.autoUpgradeDesktop")}
-              onCheckedChange={handleAutoUpgradeChange}
-            />
-          </div>
+          )}
         </div>
       </section>
     </div>

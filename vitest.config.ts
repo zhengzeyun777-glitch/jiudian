@@ -2,6 +2,7 @@ import { resolve } from "path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  assetsInclude: ["**/*.py"],
   resolve: {
     alias: {
       "@renderer": resolve(__dirname, "src/renderer/src"),

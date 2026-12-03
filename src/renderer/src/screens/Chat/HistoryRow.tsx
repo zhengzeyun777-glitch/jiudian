@@ -1,3 +1,4 @@
+import { t as sharedT } from "../../../../shared/i18n";
 import { memo, useState } from "react";
 import { Brain, ChevronRight, Wrench } from "../../assets/icons";
 import { OrbLoader } from "../../components/OrbLoader";
@@ -99,6 +100,8 @@ export const ReasoningRow = memo(function ReasoningRow({
  * exploding into 100 stacked bubbles.
  */
 
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
 type ToolItem = ToolCallMessage | ToolResultMessage;
 
 function summariseArgs(args: string): string {
@@ -118,9 +121,12 @@ function isToolCall(msg: ToolItem): msg is ToolCallMessage {
   return msg.kind === "tool_call";
 }
 
-export function toolActivityGroupTitle(items: ToolItem[]): string {
+export function toolActivityGroupTitle(
+  items: ToolItem[],
+  t: Translate = sharedT,
+): string {
   const toolCallCount = items.filter(isToolCall).length;
-  if (toolCallCount > 1) return `${toolCallCount} tools called`;
+  if (toolCallCount > 1) return t("chat.toolsCalled", { count: toolCallCount });
   const name = items[items.length - 1]?.name;
   return name ? humanizeToolName(name) : "Tool";
 }
@@ -167,15 +173,17 @@ export function orderToolActivityItems(items: ToolItem[]): ToolItem[] {
   return ordered;
 }
 
-function resultMeta(msg: ToolResultMessage): string {
+function resultMeta(msg: ToolResultMessage, t: Translate): string {
   const lines = countLines(msg.content);
-  const base = `${lines} ${lines === 1 ? "line" : "lines"}`;
+  const base = t("chat.resultLines", { count: lines });
   const n = msg.attachments?.length ?? 0;
-  return n > 0 ? `${base} · ${n} attachment${n === 1 ? "" : "s"}` : base;
+  return n > 0
+    ? `${base} · ${t("chat.resultAttachments", { count: n })}`
+    : base;
 }
 
-function itemDetail(msg: ToolItem): string {
-  return isToolCall(msg) ? summariseArgs(msg.args) : resultMeta(msg);
+function itemDetail(msg: ToolItem, t: Translate): string {
+  return isToolCall(msg) ? summariseArgs(msg.args) : resultMeta(msg, t);
 }
 
 const ToolActivityItem = memo(function ToolActivityItem({
@@ -184,6 +192,7 @@ const ToolActivityItem = memo(function ToolActivityItem({
   msg: ToolItem;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
+  const { t } = useI18n();
   const call = isToolCall(msg);
   const failed = call && msg.status === "failed";
   const hasAttachments =
@@ -213,7 +222,7 @@ const ToolActivityItem = memo(function ToolActivityItem({
         <span className="chat-tool-item-name">
           {humanizeToolName(msg.name)}
         </span>
-        <span className="chat-tool-item-detail">{itemDetail(msg)}</span>
+        <span className="chat-tool-item-detail">{itemDetail(msg, t)}</span>
       </button>
       <div
         className={`chat-tool-collapse${open ? " chat-tool-collapse--open" : ""}`}
@@ -257,8 +266,9 @@ export const ToolActivityGroup = memo(function ToolActivityGroup({
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const last = items[items.length - 1];
-  const detail = itemDetail(last);
-  const title = toolActivityGroupTitle(items);
+  const { t } = useI18n();
+  const detail = itemDetail(last, t);
+  const title = toolActivityGroupTitle(items, t);
   const soloTool = singleToolName(items);
   const orderedItems = orderToolActivityItems(items);
 

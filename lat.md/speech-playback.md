@@ -1,6 +1,6 @@
 # Speech Playback
 
-Agent message Listen actions synthesize MiniMax audio from the selected local profile and share one cancellable playback owner per desktop window.
+Agent message Listen actions synthesize configured local-profile speech and share one cancellable playback owner per desktop window; Boxu demo selects free macOS system speech.
 
 [[main-process#MiniMax speech synthesis]] describes the IPC entry point. [[speech-playback-tests]] records the actual main-process and rendered-message regressions.
 
@@ -53,3 +53,9 @@ Replacing an empty or null speech leaf retains explicit whitespace before its in
 Speech settings operate inside one YAML document, preserving a standalone start marker and closing marker/comment trailer. Multiple documents and unsupported inline headers or directives fail before any write.
 
 [[src/main/config.ts#splitSpeechYamlDocument]] isolates the mapping body before speech insertion, replacement and readback. Column-zero standalone markers with comments, CRLF or no final newline are supported; indented literal markers stay part of their scalar. Model/region and provider still share one atomic write.
+
+## macOS system speech
+
+The Boxu demo selects tts.provider=macos to synthesize WAV with installed system voices, keeping the same local target authority and cancellation boundary without requiring a paid service.
+
+[[boxu/data/mac-speech.ts#synthesizeMacSpeech]] writes a private temporary input, runs say then afconvert with abort/time limits and removes its directory in finally. Other profiles retain their configured MiniMax behavior. Web Audio analysers provide actual output amplitude to [[boxu#Speech and motion]].

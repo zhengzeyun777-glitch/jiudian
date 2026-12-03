@@ -48,7 +48,8 @@ vi.mock("border-beam", () => ({
 // irrelevant to keyboard behavior.
 vi.mock("../../components/useI18n", () => ({
   useI18n: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: Record<string, unknown>) =>
+      key === "chat.commandCount" ? `${options?.count} commands` : key,
     locale: locale.current,
     setLocale: vi.fn(),
   }),

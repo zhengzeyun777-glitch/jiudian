@@ -1,7 +1,7 @@
 import type { SecretsProvider } from "./provider";
 import { EnvSecretsProvider } from "./envProvider";
 import { CommandSecretsProvider } from "./commandProvider";
-import { getConfigValue } from "../config";
+import { getConfigValue, setEnvValue } from "../config";
 
 export type { SecretsProvider } from "./provider";
 
@@ -268,4 +268,19 @@ export function resolvedSecretMap(profile?: string): Record<string, string> {
     if (v != null && v !== "") merged[k] = v;
   }
   return merged;
+}
+
+/** Mail uses the same profile-scoped credential provider as existing API keys. */
+export function setProfileSecret(
+  key: string,
+  value: string,
+  profile: string,
+): void {
+  const provider = getSecretsProvider(profile);
+  if (provider.id !== "env")
+    throw new Error(
+      "Save BOXU_IMAP_PASSWORD in your configured secret provider first, then leave the password field empty.",
+    );
+  // The existing env backend is a credential file, never config.yaml.
+  setEnvValue(key, value, profile);
 }

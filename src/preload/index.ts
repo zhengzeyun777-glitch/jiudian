@@ -1,3 +1,4 @@
+import type { MailRequest, MailState } from "../../boxu/mail/types";
 import type {
   DownloadProgress,
   InstallProgress,
@@ -164,6 +165,8 @@ const electronAPI = {
 };
 
 const hermesAPI = {
+  hotelSnapshot: (connectionId: string, profile: string) =>
+    ipcRenderer.invoke("boxu-hotel-snapshot", connectionId, profile),
   botGroups: ((connectionId, operation, params = {}) =>
     ipcRenderer.invoke(
       "bot-groups-request",
@@ -1711,6 +1714,24 @@ const hermesAPI = {
   },
 
   // Menu events (from native menu bar)
+  boxuMail: (
+    connectionId: string,
+    profile: string,
+    request: MailRequest,
+  ): Promise<MailState> =>
+    ipcRenderer.invoke("boxu-mail", connectionId, profile, request),
+  onWindowFullscreen: (
+    callback: (fullscreen: boolean) => void,
+  ): (() => void) => {
+    const handler = (
+      _event: Electron.IpcRendererEvent,
+      fullscreen: boolean,
+    ): void => callback(fullscreen);
+    ipcRenderer.on("boxu-window-fullscreen", handler);
+    return () => {
+      ipcRenderer.removeListener("boxu-window-fullscreen", handler);
+    };
+  },
   onMenuNewChat: (callback: () => void): (() => void) => {
     const handler = (): void => callback();
     ipcRenderer.on("menu-new-chat", handler);

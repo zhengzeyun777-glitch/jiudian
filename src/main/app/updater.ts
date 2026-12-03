@@ -1,3 +1,4 @@
+import { brand, canCheckForUpdates } from "../../../boxu/brand";
 import { app, ipcMain, type BrowserWindow } from "electron";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import type { AppUpdater } from "electron-updater";
@@ -16,9 +17,10 @@ function updatePreferencesPath(): string {
 }
 
 function getAutoUpgradeEnabled(): boolean {
+  if (!canCheckForUpdates()) return false;
   const file = updatePreferencesPath();
   if (!existsSync(file)) {
-    return true;
+    return false;
   }
 
   try {
@@ -27,7 +29,7 @@ function getAutoUpgradeEnabled(): boolean {
     };
     return parsed.autoUpgrade !== false;
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -49,7 +51,7 @@ export function setupUpdater({ getMainWindow }: UpdaterDeps): void {
   });
 
   const isPortableBuild = !!process.env.PORTABLE_EXECUTABLE_DIR;
-  if (!app.isPackaged || isPortableBuild) {
+  if (!app.isPackaged || isPortableBuild || !canCheckForUpdates()) {
     autoUpdaterInstance = null;
     ipcMain.handle("check-for-updates", async () => null);
     ipcMain.handle("download-update", () => true);
@@ -64,6 +66,7 @@ export function setupUpdater({ getMainWindow }: UpdaterDeps): void {
 
   autoUpdaterInstance = autoUpdater;
   autoUpdater.logger = updaterLogger;
+  autoUpdater.setFeedURL({ provider: "generic", url: brand.updateSource });
   autoUpdater.autoDownload = getAutoUpgradeEnabled();
   autoUpdater.autoInstallOnAppQuit = true;
 

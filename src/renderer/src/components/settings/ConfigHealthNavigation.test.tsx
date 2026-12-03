@@ -4,7 +4,12 @@ import { ConfigHealthBanner } from "../ConfigHealthBanner";
 import { SettingsModalProvider } from "./SettingsModalProvider";
 import { useSettingsModal } from "./SettingsModalContext";
 
-vi.mock("../useI18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock("../useI18n", () => ({
+  useI18n: () => ({
+    t: (key: string, options?: { defaultValue?: string }) =>
+      options?.defaultValue ?? key,
+  }),
+}));
 vi.mock("./useSettingsData", () => ({
   useSettingsData: (profile?: string) => ({ profile, hermesVersion: null }),
 }));

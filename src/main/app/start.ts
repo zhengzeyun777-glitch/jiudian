@@ -1,3 +1,6 @@
+import { registerMailbox } from "../../../boxu/mail/desktop";
+import { brand } from "../../../boxu/brand";
+import { registerHotelData } from "../../../boxu/data/desktop";
 import { registerManagedQuit } from "./managed-quit";
 import { app, BrowserWindow, nativeTheme, session, shell } from "electron";
 import { join } from "path";
@@ -22,7 +25,8 @@ import { showChatContextMenu } from "./context-menu";
 import { buildMenu } from "./menu";
 import { setupUpdater } from "./updater";
 
-const APP_NAME = process.env.HERMES_DESKTOP_APP_NAME?.trim() || "Hermes One";
+const APP_NAME =
+  process.env.HERMES_DESKTOP_APP_NAME?.trim() || brand.productName;
 const OPEN_DEVTOOLS_ON_START =
   process.env.HERMES_OPEN_DEVTOOLS === "1" ||
   process.env.HERMES_DESKTOP_OPEN_DEVTOOLS === "1";
@@ -52,10 +56,12 @@ export function startMainProcess(): void {
     openExternalUrl,
   });
 
+  registerHotelData();
+  registerMailbox();
   setupUpdater({ getMainWindow: () => mainWindow });
 
   app.whenReady().then(() => {
-    electronApp.setAppUserModelId("com.hermes.desktop");
+    electronApp.setAppUserModelId(brand.appId);
 
     app.on("browser-window-created", (_, window) => {
       optimizer.watchWindowShortcuts(window);
@@ -210,6 +216,15 @@ function createWindow(): void {
     },
   });
 
+  const sendFullscreen = (): void => {
+    mainWindow?.webContents.send(
+      "boxu-window-fullscreen",
+      mainWindow.isFullScreen(),
+    );
+  };
+  mainWindow.on("enter-full-screen", sendFullscreen);
+  mainWindow.on("leave-full-screen", sendFullscreen);
+  mainWindow.webContents.on("did-finish-load", sendFullscreen);
   mainWindow.on("ready-to-show", () => mainWindow?.show());
   mainWindow.webContents.once("did-finish-load", () => {
     if (OPEN_DEVTOOLS_ON_START) {

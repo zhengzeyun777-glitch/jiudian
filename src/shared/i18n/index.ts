@@ -1,3 +1,5 @@
+import boxuEn from "../../../boxu/ui/en";
+import boxuZh from "../../../boxu/ui/zh-CN";
 import i18next, { type Resource } from "i18next";
 import botGroupsEn from "./locales/en/botGroups";
 import botGroupsZh from "./locales/zh-CN/botGroups";
@@ -35,6 +37,7 @@ import memoryEn from "./locales/en/memory";
 import installEn from "./locales/en/install";
 import constantsEn from "./locales/en/constants";
 import kanbanEn from "./locales/en/kanban";
+import diagnoseZh from "./locales/zh-CN/diagnose";
 import diagnoseEn from "./locales/en/diagnose";
 import botGroupsBe from "./locales/be/botGroups";
 import commonBe from "./locales/be/common";
@@ -332,6 +335,7 @@ export const resources = {
   },
   en: {
     translation: {
+      boxu: boxuEn,
       botGroups: botGroupsEn,
       common: commonEn,
       navigation: navigationEn,
@@ -490,6 +494,7 @@ export const resources = {
   },
   "zh-CN": {
     translation: {
+      boxu: boxuZh,
       botGroups: botGroupsZh,
       common: commonZh,
       navigation: navigationZh,
@@ -501,6 +506,7 @@ export const resources = {
       sessions: sessionsZh,
       models: modelsZh,
       providers: providersZh,
+      diagnose: diagnoseZh,
       office: officeZh,
       errors: errorsZh,
       schedules: schedulesZh,

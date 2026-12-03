@@ -1,5 +1,6 @@
+import { brand } from "../../../../../boxu/brand";
 export default {
-  appName: "Hermes One",
+  appName: brand.displayName["en"],
   continue: "Continue",
   cancel: "Cancel",
   retry: "Retry",

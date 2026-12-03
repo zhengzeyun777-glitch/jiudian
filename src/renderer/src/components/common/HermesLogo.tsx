@@ -1,4 +1,5 @@
-import icon from "../../assets/iconv2.png";
+import icon from "../../../../../boxu/assets/mark.svg";
+import { brand } from "../../../../../boxu/brand";
 
 function HermesLogo({ size = 32 }: { size?: number }): React.JSX.Element {
   return (
@@ -6,8 +7,8 @@ function HermesLogo({ size = 32 }: { size?: number }): React.JSX.Element {
       src={icon}
       width={size}
       height={size}
-      className="rounded-xl"
-      alt="Hermes"
+      className="boxu-mark"
+      alt={brand.productName}
     />
   );
 }

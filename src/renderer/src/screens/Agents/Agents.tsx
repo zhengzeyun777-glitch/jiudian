@@ -311,7 +311,7 @@ function AgentsScreen({
     <div className="agents-container">
       <div className="agents-header">
         <div>
-          <h2 className="agents-title">{t("agents.title")}</h2>
+          <h2 className="agents-title">{t("navigation.agents")}</h2>
           <p className="agents-subtitle">{t("agents.subtitle")}</p>
         </div>
         <div className="agents-header-actions">

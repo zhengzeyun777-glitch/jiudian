@@ -547,7 +547,7 @@ function GatewayContent({
     <div className="settings-container gateway-management">
       <div className="gateway-page-header">
         <div>
-          <h1 className="settings-header">{t("gateway.title")}</h1>
+          <h1 className="settings-header">{t("navigation.gateway")}</h1>
           <p className="gateway-page-subtitle">{t("gateway.subtitle")}</p>
         </div>
         <button

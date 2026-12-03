@@ -1,0 +1,20 @@
+{
+  "productName": "Boxu",
+  "shortName": "Boxu",
+  "displayName": { "en": "Boxu", "zh-CN": "泊序" },
+  "appId": "com.boxu.desktop",
+  "legacyUserDataNames": ["hermes-desktop", "HermesOne", "Hermes One"],
+  "icons": {
+    "mark": "boxu/assets/mark.svg",
+    "png": "boxu/assets/icon.png",
+    "mac": "boxu/assets/icon.icns"
+  },
+  "about": {
+    "en": "Hotel operations, in perspective.",
+    "zh-CN": "让酒店经营，清晰有序。"
+  },
+  "attribution": "Based on Hermes Agent (MIT) and hermes-desktop (MIT). Copyright fathah and the respective upstream contributors.",
+  "updateSource": "",
+  "analyticsEnabled": false,
+  "defaultTheme": "deck"
+}

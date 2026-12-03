@@ -1,0 +1,176 @@
+{
+  "hotel": {
+    "id": "fictional-lanxi",
+    "name": "澜汐示范酒店",
+    "timezone": "Asia/Shanghai",
+    "currency": "CNY",
+    "demo": true
+  },
+  "source": {
+    "type": "sqlite",
+    "path": "hotel.sqlite",
+    "cutoff": "2026-12-02",
+    "maxRows": 200,
+    "timeoutMs": 1500
+  },
+  "tables": [
+    {
+      "name": "inventory",
+      "description": "每日可售房，扣除维修停用房，不按渠道重复。",
+      "fields": {
+        "day": "ISO 营业日期，主键",
+        "available_rooms": "当日可售房数，间"
+      }
+    },
+    {
+      "name": "channel_sales",
+      "description": "每日分渠道已售间夜和客房收入；无客人资料。",
+      "fields": {
+        "day": "ISO 营业日期",
+        "channel": "OTA / Direct / Corporate",
+        "room_nights": "实际入住间夜",
+        "room_revenue": "房费收入，元，未扣佣金"
+      }
+    },
+    {
+      "name": "labor",
+      "description": "按部门汇总的人工工时与成本，不含员工个人信息。",
+      "fields": {
+        "day": "ISO 营业日期",
+        "department": "部门",
+        "hours": "总工时",
+        "cost": "总人工成本，元"
+      }
+    },
+    {
+      "name": "reviews",
+      "description": "虚构评价；匿名编号仅供演示回头客分组，不可反推个人。",
+      "fields": {
+        "id": "评价序号",
+        "day": "ISO 日期",
+        "source": "评价来源",
+        "score": "1 到 5 分",
+        "category": "评价类别",
+        "body": "虚构评价正文",
+        "anonymous_return_id": "SHA-256 匿名分组编号"
+      }
+    },
+    {
+      "name": "complaints",
+      "description": "虚构客诉摘要，不记录个人或联系方式。",
+      "fields": {
+        "id": "客诉序号",
+        "day": "ISO 日期",
+        "category": "客诉类别",
+        "status": "Pending / Resolved",
+        "body": "虚构记录正文"
+      }
+    },
+    {
+      "name": "competitor_rates",
+      "description": "虚构竞品每日挂牌价；不代表真实市场报价。",
+      "fields": {
+        "day": "ISO 日期",
+        "competitor": "虚构酒店名",
+        "price": "挂牌价，元"
+      }
+    }
+  ],
+  "completeness": {
+    "inventory": {
+      "dateColumn": "day"
+    },
+    "channel_sales": {
+      "dateColumn": "day",
+      "dimension": "channel",
+      "expected": [
+        "OTA",
+        "Direct",
+        "Corporate"
+      ]
+    }
+  },
+  "accounting": {
+    "revenueUnit": "人民币元",
+    "revenueBasis": "未扣佣金"
+  },
+  "metrics": [
+    {
+      "name": "occupancy",
+      "label": {
+        "en": "Occupancy",
+        "zh-CN": "入住率"
+      },
+      "unit": "%",
+      "decimals": 1,
+      "sql": "SELECT 100.0*SUM(room_nights)/NULLIF((SELECT SUM(available_rooms) FROM inventory WHERE day BETWEEN :start AND :end),0) FROM channel_sales WHERE day BETWEEN :start AND :end",
+      "comparison": "previous_period",
+      "requires": [
+        "inventory",
+        "channel_sales"
+      ]
+    },
+    {
+      "name": "adr",
+      "label": {
+        "en": "Average daily rate",
+        "zh-CN": "平均房价"
+      },
+      "unit": "CNY",
+      "decimals": 0,
+      "sql": "SELECT SUM(room_revenue)/NULLIF(SUM(room_nights),0) FROM channel_sales WHERE day BETWEEN :start AND :end",
+      "comparison": "previous_period",
+      "requires": [
+        "channel_sales"
+      ]
+    },
+    {
+      "name": "revpar",
+      "label": {
+        "en": "RevPAR",
+        "zh-CN": "每间可售房收入"
+      },
+      "unit": "CNY",
+      "decimals": 0,
+      "sql": "SELECT SUM(room_revenue)/NULLIF((SELECT SUM(available_rooms) FROM inventory WHERE day BETWEEN :start AND :end),0) FROM channel_sales WHERE day BETWEEN :start AND :end",
+      "comparison": "previous_period",
+      "requires": [
+        "inventory",
+        "channel_sales"
+      ]
+    },
+    {
+      "name": "revenue",
+      "label": {
+        "en": "Room revenue",
+        "zh-CN": "客房收入"
+      },
+      "unit": "CNY",
+      "decimals": 0,
+      "sql": "SELECT SUM(room_revenue) FROM channel_sales WHERE day BETWEEN :start AND :end",
+      "comparison": "previous_period",
+      "requires": [
+        "channel_sales"
+      ]
+    },
+    {
+      "name": "direct_share",
+      "label": {
+        "en": "Direct share",
+        "zh-CN": "直销间夜占比"
+      },
+      "unit": "%",
+      "decimals": 1,
+      "sql": "SELECT 100.0*SUM(CASE WHEN channel='Direct' THEN room_nights ELSE 0 END)/NULLIF(SUM(room_nights),0) FROM channel_sales WHERE day BETWEEN :start AND :end",
+      "comparison": "previous_period",
+      "requires": [
+        "channel_sales"
+      ]
+    }
+  ],
+  "knownGaps": [
+    "全部为固定种子演示数据，不可用于真实经营决策。",
+    "未含税费、佣金、取消订单、餐饮收入及历史预算。",
+    "匿名回头客分组为演示值；不能等同真实复购率。"
+  ]
+}

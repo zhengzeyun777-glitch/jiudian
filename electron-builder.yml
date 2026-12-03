@@ -1,4 +1,5 @@
-appId: com.nousresearch.hermes
+productName: HermesOne
+# Upstream platform base; macOS identity is overridden from boxu/brand.json by the package scripts.
 # productName is now space-free so the Linux .deb installs to
 # /opt/HermesOne/hermes-agent instead of `/opt/Hermes One/hermes-agent`.
 # The previous path crashed Chromium's zygote on launch because
@@ -8,7 +9,6 @@ appId: com.nousresearch.hermes
 # The user-facing display name "Hermes One" is restored through
 # `linux.desktop.entry.Name`, `nsis.shortcutName`, `nsis.uninstallDisplayName`,
 # and `mac.extendInfo.CFBundleDisplayName` so end users see no change.
-productName: HermesOne
 directories:
   buildResources: build
 files:
@@ -85,7 +85,4 @@ appImage:
 rpm:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-publish:
-  provider: github
-  owner: fathah
-  repo: hermes-desktop
+# Boxu identity and optional update feed are supplied by boxu/electron-builder.cjs.

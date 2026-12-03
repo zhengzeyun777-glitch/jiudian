@@ -89,6 +89,12 @@ vi.mock("../../../../main/provider-request-target", () => ({
   providerTargetRevision: (config: unknown) => JSON.stringify(config),
 }));
 import Layout from "./Layout";
+// These regressions exercise conversations; the product now starts in Cockpit.
+function renderChat(ui: React.ReactElement): ReturnType<typeof render> {
+  const result = render(ui);
+  fireEvent.click(screen.getByRole("button", { name: "navigation.chat" }));
+  return result;
+}
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void;
@@ -357,7 +363,7 @@ it("actual Chat to Layout to StatusBar retains saved totals when a live reply ov
     completionTokens: 250,
     totalTokens: 1550,
   });
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   await resumeForSend();
   await waitFor(() =>
     expect(api.getSessionUsage).toHaveBeenCalledWith("saved-a", "a", "default"),
@@ -401,7 +407,7 @@ it("discards late same-ID metadata and keeps connection/profile totals on their 
     totalTokens: number;
   }>();
   api.getSessionUsage.mockReturnValue(late.promise);
-  const view = render(<Layout connectionId="a" />);
+  const view = renderChat(<Layout connectionId="a" />);
   await resume();
   await waitFor(() =>
     expect(api.getSessionUsage).toHaveBeenCalledWith("saved-a", "a", "default"),
@@ -504,7 +510,7 @@ it("retains confirmed totals and the composer when a pending authority check ref
     completionTokens: 250,
     totalTokens: 1550,
   });
-  render(<Layout connectionId="a" />);
+  renderChat(<Layout connectionId="a" />);
   await resumeForSend();
   await send();
   await complete(1300, 250);

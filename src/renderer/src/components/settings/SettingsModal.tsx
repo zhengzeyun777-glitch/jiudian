@@ -9,9 +9,9 @@ import {
   PawPrint,
   Plug,
   ShieldCheck,
-  Users,
   X,
 } from "lucide-react";
+import { brandName } from "../../../../../boxu/brand";
 import { useI18n } from "../useI18n";
 import { AppModal, AppModalTitle } from "../modal/AppModal";
 import { useSettingsData } from "./useSettingsData";
@@ -93,12 +93,6 @@ const SETTINGS_NAV: ReadonlyArray<{
   { group: "hermes", id: "about", labelKey: "settings.nav.about", Icon: Info },
   {
     group: "hermes",
-    id: "community",
-    labelKey: "settings.nav.community",
-    Icon: Users,
-  },
-  {
-    group: "hermes",
     id: "logs",
     labelKey: "settings.nav.logs",
     Icon: FileText,
@@ -143,7 +137,7 @@ export default function SettingsModal({
   onClose,
   onExited,
 }: SettingsModalProps): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const data = useSettingsData(profile);
   const [section, setSection] = useState<SettingsSection>(() =>
     resolveSection(initialSection),
@@ -179,7 +173,7 @@ export default function SettingsModal({
           {NAV_GROUP_ORDER.map((g) => (
             <div key={g.id} className="settings-modal-nav-group">
               <div className="settings-modal-nav-group-label">
-                {t(g.labelKey)}
+                {g.id === "hermes" ? brandName(locale) : t(g.labelKey)}
               </div>
               {SETTINGS_NAV.filter((s) => s.group === g.id).map((s) => (
                 <button

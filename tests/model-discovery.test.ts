@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import http from "http";
+import https from "https";
 import type { AddressInfo } from "net";
 
 /**
@@ -454,13 +455,22 @@ describe("model-discovery", () => {
   });
 
   it("uses .env API key when caller doesn't pass one explicitly", async () => {
+    // Intercept the canonical URL so this credential test never depends on a real provider.
     let receivedAuth = "";
     server = http.createServer((req, res) => {
-      receivedAuth = String(req.headers["authorization"] || "");
-      res.writeHead(200, { "Content-Type": "application/json" });
+      receivedAuth = String(req.headers.authorization || "");
       res.end(JSON.stringify({ data: [{ id: "m" }] }));
     });
     await listen();
+    const request = vi.spyOn(https, "request").mockImplementation((...args) => {
+      const options = args[0] as https.RequestOptions;
+      const callback = args[1] as (res: http.IncomingMessage) => void;
+      return http.request(
+        `${baseUrl}/models`,
+        { headers: options.headers },
+        callback,
+      );
+    });
     writeFileSync(join(testHome, ".env"), "DEEPSEEK_API_KEY=sk-from-dotenv\n");
 
     const { discoverProviderModels } = await loadDiscovery();
@@ -470,17 +480,13 @@ describe("model-discovery", () => {
       undefined,
       undefined,
     );
-    // The fetch shouldn't reach our server because the canonical URL
-    // isn't loopback — but the resolver should still produce the right
-    // shape.  Since the canonical URL is unreachable in tests, status
-    // ends up "ok" with an empty list (network failure → empty).
-    // What we *do* care about is that the resolver picked up the .env
-    // key (not that the request succeeded against the real DeepSeek).
-    expect(["ok"]).toContain(result.status);
-    // No assertion on receivedAuth — the real call goes to the canonical
-    // URL which isn't our loopback server.  Sanity check the .env load
-    // path separately:
-    expect(receivedAuth).toBe(""); // confirms the canonical URL was used, not our test server
+    expect(result.status).toBe("ok");
+    expect(result.models).toEqual(["m"]);
+    expect(request.mock.calls[0][0]).toMatchObject({
+      hostname: "api.deepseek.com",
+      path: "/v1/models",
+    });
+    expect(receivedAuth).toBe("Bearer sk-from-dotenv");
   });
 
   // Issue #367 — Nous Portal model discovery routes through the

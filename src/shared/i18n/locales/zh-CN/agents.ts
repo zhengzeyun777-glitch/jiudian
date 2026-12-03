@@ -1,7 +1,7 @@
 export default {
   title: "档案",
   subtitle: "每个智能体都有自己的工作区。",
-  newAgent: "新建代理",
+  newAgent: "新建助手",
   namePlaceholder: "代理名称（例如 coder）",
   createTitle: "新建档案",
   nameLabel: "代理名称",
@@ -23,7 +23,7 @@ export default {
   colModel: "模型",
   colStatus: "状态",
   colActions: "操作",
-  chat: "聊天",
+  chat: "对话",
   deleteConfirm: "删除？",
   yes: "是",
   no: "否",
@@ -61,4 +61,5 @@ export default {
   walletDeleteWarning:
     "This will permanently remove this wallet from Hermes. Make sure you have backed up the recovery phrase — you won't be able to recover the wallet without it.",
   walletDeleteConfirmLabel: "Remove wallet",
+  syncSignedOut: "尚未同步",
 } as const;

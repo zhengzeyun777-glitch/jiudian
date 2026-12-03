@@ -82,6 +82,11 @@ export interface ChatInputReadiness {
 }
 
 interface ChatInputProps {
+  onVoiceChange?: (state: {
+    recording: boolean;
+    transcribing: boolean;
+    level: number;
+  }) => void;
   isLoading: boolean;
   hasSession: boolean;
   sessionId?: string | null;
@@ -107,6 +112,7 @@ interface ChatInputProps {
 export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
   function ChatInput(
     {
+      onVoiceChange,
       isLoading,
       hasSession,
       sessionId,
@@ -196,6 +202,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       [setInput],
     );
     const voice = useVoiceInput(handleVoiceResult, profile);
+    useEffect(() => {
+      onVoiceChange?.({
+        recording: voice.recording,
+        transcribing: voice.transcribing,
+        level: voice.level,
+      });
+    }, [onVoiceChange, voice.recording, voice.transcribing, voice.level]);
 
     const autoResize = useCallback((): void => {
       const el = inputRef.current;
@@ -838,16 +851,18 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
               </div>
               <div className="slash-menu-footer">
                 <span>
-                  <kbd>↑↓</kbd> navigate
+                  <kbd>↑↓</kbd> {t("chat.navigateCommands")}
                 </span>
                 <span>
-                  <kbd>↵</kbd> select
+                  <kbd>↵</kbd> {t("chat.selectCommand")}
                 </span>
                 <span>
-                  <kbd>tab</kbd> complete
+                  <kbd>tab</kbd> {t("chat.completeCommand")}
                 </span>
                 <span className="slash-menu-count">
-                  {filteredSlashCommands.length} commands
+                  {t("chat.commandCount", {
+                    count: filteredSlashCommands.length,
+                  })}
                 </span>
               </div>
             </div>

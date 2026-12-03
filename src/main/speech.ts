@@ -1,3 +1,4 @@
+import { synthesizeMacSpeech } from "../../boxu/data/mac-speech";
 import type { WebContents } from "electron";
 import {
   getActiveConnection,
@@ -111,12 +112,15 @@ export async function runSpeechRequest(
   };
   owner.once("destroyed", destroyed);
   try {
-    const result = await synthesizeMiniMaxSpeech(
-      request.text,
-      request.profile,
-      fetch,
-      pending.controller.signal,
-    );
+    const result =
+      getConfigValue("tts.provider", request.profile) === "macos"
+        ? await synthesizeMacSpeech(request.text, pending.controller.signal)
+        : await synthesizeMiniMaxSpeech(
+            request.text,
+            request.profile,
+            fetch,
+            pending.controller.signal,
+          );
     if (pending.controller.signal.aborted)
       throw new Error("Speech generation was cancelled.");
     assertSpeechTarget(request.profile, request.target);
